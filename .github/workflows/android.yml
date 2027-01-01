@@ -1,0 +1,63 @@
+name: Android
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Comprobar motor y recursos
+        run: |
+          node --check game/app.js
+          node --check game/battle.js
+          node --test tests/engine.test.js
+      - name: Preparar SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Compilar y verificar la APK
+        env:
+          SIGN_STORE_B64: ${{ secrets.SIGN_STORE_B64 }}
+          SIGN_PASS: ${{ secrets.SIGN_PASS }}
+        run: bash tools/android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RPmods-Fighters-Android
+          path: dist/*
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RPmods-Fighters-Android
+          path: dist
+      - name: Publicar la versión de prueba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          (cd dist && sha256sum --check SHA256SUMS)
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "RPmods Fighters · Android $version" --notes-file RELEASE.md --prerelease
+          gh release view "v$version" --json url,assets
