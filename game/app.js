@@ -229,7 +229,7 @@ function chooseStage(){
 const tips=[
  'Wizz   /   Acércate con ↓ → + A y castiga un salto con ↓ ← + A.',
  'Gizz   /   Lanza un prisma con ↓ → + A. Cruza al otro lado con ↓ ← + A.',
- 'Ladyfuyu   /   ↓ → + A en el aire para atacar en picada.',
+ 'Ladyfuyu   /   En salto, ↓ ← + C hace una picada fuerte. ↓ → + C lanza un abanico.',
  'Wizz con capa   /   Usa ↓ → + A cerca de tu rival para aparecer a su espalda.',
  'Akira   /   Las agujas de hielo ralentizan a tu rival durante 1,6 segundos.'
 ];
@@ -285,7 +285,7 @@ function guide(){
  });
  line(744,506,1195,506,soft);
  label('Las flechas se invierten si miras a la izquierda.',744,533,18,pale);
- const notes=guideId===2?['↓→ + A en el aire para caer en picada.','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
+ const notes=guideId===2?['En salto   ↓← C picada   /   ↓→ C abanico','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
  notes.forEach((s,i)=>label(s,744,569+35*i,18,i===2?gold:pale,'left',457))
 }
 function settings(){

@@ -158,3 +158,16 @@ test('Akira ralentiza y el efecto caduca. Wizz con capa atraviesa en corto',()=>
  f=new Fight(3,0);f.p[1].x=f.p[0].x+134;f.step({path:[2,6],A:true},{});advance(f,18);
  assert.ok(f.p[0].x>f.p[1].x&&f.p[1].hp<1000)
 });
+
+test('Ladyfuyu en salto · picada fuerte y abanico oblicuo en ambas orientaciones',()=>{
+ for(const face of [1,-1])for(const dive of [true,false]){
+  const f=new Fight(2,4),[p,q]=f.p;
+  q.x=p.x+face*(dive?228:432);advance(f,11,{up:true});
+  const x=face*(dive?-1:1);
+  f.step({path:[2,x>0?3:1,x>0?6:4],C:true,x},{});
+  assert.equal(p.key,dive?'airDive':'airPetal');advance(f,11);
+  if(dive)assert.ok(p.vy<0);
+  else assert.ok(f.shots[0].dy<0&&f.shots[0].y>150);
+  advance(f,68);assert.equal(p.y,0);assert.equal(q.hp,dive?868:924)
+ }
+});

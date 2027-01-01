@@ -244,7 +244,7 @@ function arena(dt){
  const active=duel.p[0].attack&&!duel.p[1].attack?0:1;
  fighter(duel.p[1-active],1-active);fighter(duel.p[active],active);
  for(let s of duel.shots){
-  if(s.m.fan){fan(s.x,438,duel.tick*.38);continue}
+  if(s.m.fan){fan(s.x,586-s.y,duel.tick*.38);continue}
   if(s.m.chill||s.owner.id===3){glyph(s.x,449,43,roster[s.owner.id].color,now*4);continue}
   let d=Math.sign(s.speed);halo(s.x,441,89,'#863afe8b');glyph(s.x,441,s.m.level===4?73:40,'#b15dff',now*6);
   if(s.m.level===4)glyph(s.x-d*60,414,45,'#e475ff',-now*5)
