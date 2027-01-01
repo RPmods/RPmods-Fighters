@@ -1,0 +1,80 @@
+name: Prueba en Android 13
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  launch:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RPmods-Fighters-Android
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: apk
+      - name: Instalar paquete y recorrer menú, selección y combate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          mkdir -p capture
+          if ! command -v setfacl || ! command -v convert; then
+            sudo apt-get update -qq
+            sudo apt-get install -y acl imagemagick
+          fi
+          (cd apk && sha256sum -c SHA256SUMS)
+          sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > /tmp/sdk-log
+          echo no | avdmanager create avd --name rp_test --package "system-images;android-33;google_apis;x86_64" --device pixel_4
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$USER:rw" /dev/kvm
+          fi
+          emulator -avd rp_test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator-log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 140 adb wait-for-device
+          timeout 230 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell wm density 240
+          adb install apk/*.apk
+          adb logcat -c
+          adb shell am start -W -n games.rpmods.fighters/.MainActivity
+          capture_frame() {
+            adb shell pidof games.rpmods.fighters
+            adb exec-out screencap -p > "capture/$1.png"
+          }
+          sleep 14
+          capture_frame menu
+          adb shell input tap 1052 604
+          sleep 6
+          capture_frame selection
+          adb shell input tap 639 644
+          sleep 2
+          capture_frame stage
+          adb shell input tap 1020 585
+          sleep 12
+          capture_frame match
+          adb logcat -d -s AndroidRuntime:E chromium:E > capture/errors.txt
+          cat capture/errors.txt
+          if grep -E 'Uncaught |FATAL EXCEPTION' capture/errors.txt; then exit 1; fi
+          python3 - <<'PY'
+          import subprocess
+          frames=[]
+          for page in ['menu','selection','stage','match']:
+              raw=subprocess.check_output(['convert','capture/'+page+'.png','-resize','32x18!','-depth','8','rgb:-'])
+              assert max(raw)-min(raw)>75,page
+              for old in frames:
+                  assert sum(abs(a-b) for a,b in zip(raw,old))/len(raw)>6,page
+              frames.append(raw)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-13
+          path: capture
