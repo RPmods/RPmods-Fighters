@@ -74,6 +74,15 @@ const assert=require('node:assert/strict');
   await send('touchEnd');
   await page.waitForFunction(()=>!touches.size&&duel.p[1].hp===902);
   await tap(818,151);await page.waitForFunction(()=>duel.p[1].hp===1000);
+  // Two independent contacts, direct down-back and C during the jump.
+  const c=await item(3),backDown=finger(joy.x-74,joy.y+77);
+  await send('touchStart',finger(joy.x,joy.y-95));
+  await page.waitForFunction(()=>duel.p[0].y>67);
+  await send('touchMove',backDown);
+  await send('touchStart',backDown,finger(c.x,c.y,2));
+  await send('touchEnd');
+  await page.waitForFunction(()=>duel.p[0].key==='airDive');
+  await tap(818,151);await page.waitForFunction(()=>!duel.p[0].y&&!duel.p[0].attack);
   // A complete flick between simulation steps must keep the diagonal exactly once.
   await page.evaluate(()=>{
    const joy=padItem(0),x=joy.x+160+73,y=joy.y-72;
@@ -96,10 +105,10 @@ const assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>profile.coins),before);
   await page.evaluate(()=>{practice=true;selection=[4,3];stage=3;go('load')});
   await state('fight');
-  assert.ok(await page.evaluate(()=>img.a14&&img.a11&&img.walk3&&img.strike4&&!img.a6&&!img.strike2));
+  assert.ok(await page.evaluate(()=>img.rig4&&img.rig3&&img.gear&&!img.walk3&&!img.a14));
   await page.evaluate(()=>{selection=[2,4];stage=0;go('load')});
   await state('fight');
-  assert.ok(await page.evaluate(()=>img.cr1&&img.cr2&&img.a14&&!img.a11));
+  assert.ok(await page.evaluate(()=>img.rig7&&img.rig4&&img.winter&&!img.cr1));
   await page.setViewportSize({width:1024,height:768});
   await page.waitForFunction(()=>bleedY>=119&&canvas.height===768);
   assert.ok(await page.evaluate(()=>defaultPad.every((_,i)=>{

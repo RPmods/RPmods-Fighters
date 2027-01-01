@@ -216,3 +216,32 @@ test('un cuarto de círculo admite soltar antes del botón y caduca tras la vent
   assert.equal(f.p[0].key,delay<=11?'wS':'A')
  }
 });
+
+test('plancha con diagonal, barrido parcial y C hasta tres pasos antes del giro',()=>{
+ for(const side of [-1,1])for(const late of [-1,0,1,2,3,4]){
+  const f=new Fight(2,1),[p,q]=f.p;
+  q.x=p.x+side*224;advance(f,10,{up:true});
+  if(late===-1)f.step({down:true,x:-side,C:true},{});
+  else if(!late)f.step({path:[2,side===1?1:3],C:true},{});
+  else{
+   f.step({down:true,C:true},{});
+   advance(f,late-1,{down:true});
+   f.step({x:-side},{})
+  }
+  assert.equal(p.key,late===4?'airC':'airDive');
+  if(late<4){advance(f,62);assert.equal(q.hp,868)}
+ }
+});
+test('C solo, C+D y patadas no se convierten en plancha',()=>{
+ for(const [z,k] of [[{C:true},'airC'],[{x:-1,down:true,D:true,C:true},'airBlow'],[{x:-1,down:true,D:true},'airD']]){
+  const f=new Fight(2,1);advance(f,12,{up:true});f.step(z,{});assert.equal(f.p[0].key,k)
+ }
+});
+test('la plancha distingue altura, rival detrás y distancia horizontal',()=>{
+ for(const [dx,y,duck,touch] of [[146,158,false,true],[146,158,true,false],[146,110,true,true],[197,104,false,false],[-160,107,false,false]]){
+  const f=new Fight(2,1),[p,q]=f.p;
+  Object.assign(p,{y:y+13,vy:-13,key:'airDive',attack:moves.airDive,t:moves.airDive.start-1});
+  q.x=p.x+dx;f.step({},{down:duck});
+  assert.equal(q.hp,touch?868:1000)
+ }
+});

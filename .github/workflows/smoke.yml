@@ -17,8 +17,6 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    env:
-      APP_ID: ${{ inputs.preview && 'games.rpmods.fighters.bloom.preview' || 'games.rpmods.fighters.bloom' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,6 +83,8 @@ jobs:
           adb shell wm density 240
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb install apk/*.apk
+          APP_ID=$(adb shell pm list packages games.rpmods.fighters.bloom | tr -d '\r' | sed 's/^package://')
+          [[ "$APP_ID" =~ ^games\.rpmods\.fighters\.bloom(\.(test|preview)[0-9_]+)?$ ]]
           adb logcat -c
           adb shell am start -W -n "$APP_ID/games.rpmods.fighters.MainActivity"
           capture_frame() {
@@ -104,6 +104,7 @@ jobs:
           adb shell input tap 1020 585
           sleep 17
           capture_frame match
+          sleep 6
           adb logcat -d -s AndroidRuntime:E chromium:I RPCombat:I > capture/errors.txt
           cat capture/errors.txt
           grep -F "C++ tick OK" capture/errors.txt

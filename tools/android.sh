@@ -31,15 +31,27 @@ done
 # Archive references used in older releases stay in Git, outside the APK.
 mkdir -p "$TMP/assets"
 for entry in game/*; do
-    case "$entry" in game/stance*.webp|game/duo.webp|game/twins.webp|game/fuyu.webp|game/splash.webp) continue ;; esac
+    case "$entry" in
+        game/a[0-9]*.webp|game/c[0-9]*.webp|game/lv?.webp|game/cr?.webp|game/rects.js) continue ;;
+        game/stance*.webp|game/idle*.webp|game/walk*.webp|game/strike*.webp|game/fitting.webp) continue ;;
+        game/duo.webp|game/twins.webp|game/fuyu.webp|game/splash.webp) continue ;;
+    esac
     cp -R "$entry" "$TMP/assets/"
 done
 MANIFEST=android/AndroidManifest.xml
-# PRs use a disposable signing key. Keep the installed game's save sandbox intact.
+# Disposable signing keys cannot replace a previous install. Keep every
+# test channel separate, reserving the stable ID for a persistent key.
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+channel=""
 if [[ "${GITHUB_EVENT_NAME:-}" == pull_request || "${PREVIEW:-}" == 1 ]]; then
     OUT="RPmods-Fighters-$VERSION-preview.apk"
-    sed -e 's/package="games.rpmods.fighters.bloom"/package="games.rpmods.fighters.bloom.preview"/' \
-        -e 's/android:label="RPmods Fighters Bloom"/android:label="RPmods Fighters Prueba"/' \
+    channel=preview
+elif [[ -z "${SIGN_STORE_B64:-}" ]]; then
+    channel=test
+fi
+if [[ -n "$channel" ]]; then
+    sed -e "s/package=\"games\.rpmods\.fighters\.bloom\"/package=\"games.rpmods.fighters.bloom.$channel${VERSION//./_}\"/" \
+        -e "s/android:label=\"RPmods Fighters Bloom\"/android:label=\"RPmods Fighters $VERSION $channel\"/" \
         "$MANIFEST" > "$TMP/AndroidManifest.xml"
     MANIFEST="$TMP/AndroidManifest.xml"
 fi

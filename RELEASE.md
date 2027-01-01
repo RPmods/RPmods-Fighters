@@ -1,9 +1,10 @@
-# RPmods Fighters · Bloom 0.5.0
+# RPmods Fighters · Bloom 0.6.1
 
-- Nuevo lobby panorámico, cinco retratos grandes con gestos, selector con el traje en movimiento y conversaciones de entrada. Cada ganadora tiene una frase de victoria.
-- 240 cuadros nuevos de guardia, caminata y ataques A y C para los diez atuendos. Estelas, chispas y destellos distinguen golpes, bloqueos y guardias precisas.
-- La palanca conserva los toques breves y estabiliza las diagonales. Ajusta la zona muerta en Controles. Un botón mantenido ya no convierte un golpe posterior en una combinación accidental.
-- Pulsa atrás en los cuatro pasos previos al impacto para una guardia precisa. Ganas 15 de energía, conservas la barra de guardia y puedes actuar antes. Cubre abajo los barridos.
-- La CPU puede castigar una recuperación y responder a saltos. El fondo y los retratos se preparan una vez por escena o tamaño. Gráficos ligeros sigue disponible en Ajustes.
+Entra en **Práctica**, elige a Gizz y mantén atrás para ver cómo recoge el pie y cambia el peso con el bastón entre las manos. Pulsa atrás dos veces para saltar. Prueba también a invertir la dirección y a retroceder hasta la esquina.
 
-La APK de prueba del PR se instala por separado con su propio progreso. La publicación de Bloom usa el identificador habitual. Conserva tu instalación si Android indica que la firma es incompatible.
+- Las cinco peleadoras tienen guardias, pasos de retirada, saltos hacia atrás y reacciones al golpe diferentes. Los dos trajes de cada una usan las mismas longitudes de brazos y piernas.
+- Las presentaciones interpolan los gestos de manera continua y mantienen la escala al confirmar. Los destellos siguen la joya del bastón, las manos o los abanicos. Si cae el ritmo de dibujo, se reducen los efectos secundarios. En combate, si el ritmo permanece por debajo de 34 FPS durante dos muestras de un segundo, se reduce temporalmente la resolución interna sin soltar los controles.
+- En el aire, mirando a la derecha, Ladyfuyu ejecuta la plancha con **↙ + C** o **↓ ← + C**. Mirando a la izquierda invierte la dirección. También puedes pulsar C al iniciar el giro desde abajo, hasta tres pasos antes de completarlo.
+- La palanca distingue dos toques separados dentro de un mismo cuadro. La simulación de Android continúa en C++ a 60 pasos por segundo.
+
+Con la firma temporal, la APK lleva su propia partida y se instala junto a las anteriores. Conserva la instalación previa si quieres mantener sus datos.

@@ -51,22 +51,21 @@ function sound(freq=620,target=900,d=.1,gain=.08,delay=0,hiss=false){
 function cue(){sound(190,53,.36,.45);sound(2400,330,.23,.18,0,true)}
 function go(scene){
  mode=scene;elapsed=0;zones=[];resetKeys();stepRemainder=0;syncAudio();
- if(scene==='guide')guideId=returnMode==='pause'?selection[0]:profile.hero;
- if(scene==='lobby'){
-  practice=false;
-  if(typeof Image!=='undefined')for(const k of Object.keys(img)){
-   if(rects[k]||/^(walk|strike)\d+$/.test(k))delete img[k]
-  }
+ if(scene!=='fight'&&scene!=='pause'&&scene!=='ko'){
+  perf.low=perf.high=0;
+  if(reducedDensity)renderDensity(false)
  }
+ if(scene==='guide')guideId=returnMode==='pause'?selection[0]:profile.hero;
+ if(scene==='lobby'){practice=false;clearPieces();panel=null}
  if(scene==='match')opponent=names[Math.floor(Math.random()*names.length)];
  called=false;
- if(scene==='select'){selectedAt=[now,now];selection=[profile.hero,(profile.hero+1)%roster.length];announce('select')}
+ if(scene==='select'){confirmedAt=null;selectedAt=[now,now];selection=[profile.hero,(profile.hero+1)%roster.length];announce('select')}
  if(scene==='stage')announce('stage');
  if(scene==='ready')announce(duel.round>=3?'final':duel.round===1?'one':'two');
  if(scene==='ko')announce(duel.winner===2?'draw':duel.clock<=0?'time':'ko');
  if(scene==='result')announce(duel.winner?'lose':'win');
  if(['lobby','load','pause','editor'].includes(scene))stopVoice();
- if(scene==='load'){for(const f of fitted){delete f.layer;delete f.key}prepareMatch();duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
+ if(scene==='load'){panel=null;for(const f of fitted){delete f.layer;delete f.key}warmDuel();duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
  if(scene==='ready'||scene==='fight'||scene==='result')cue()
 }
 function done(){if(mode!=='intro')return;video.pause();video.hidden=skip.hidden=true;go('lobby')}
@@ -181,61 +180,63 @@ function lobby(){
   halo(617,351,422,r.color+'41')
  });
  const t=heroAge;
- if(profile.quality)fallingFlowers(17);
- portrait(id,613,24-bleedY*.35,898+bleedY*.89,1,t);
- fallingFlowers(profile.quality?23:12);
- box(-bleedX,467,W+bleedX*2,253+bleedY,grad(0,467,0,720+bleedY,'#0b0a2100','#0c0b238f','#09091ffb'));
- const y=top+32;
- box(l-3,y-3,66,66,gold);avatar(id,l,y,60);
- title('JUGADOR 01',l+78,y+14,27);label(profile.wins+' victorias',l+78,y+46,17,gold);
- slash(right-318,y+2,134,50,'#0c102cb0',soft);wallet(right-286,y+27);
- button(right-169,y+2,169,50,profile.sound?'SONIDO  ON':'SONIDO  OFF',()=>{profile.sound=!profile.sound;save();syncAudio()});
- ctx.save();ctx.translate(l+6,133+top*.48);ctx.transform(1,0,-.09,1,0,0);
- slash(0,-5,115,28,'#e33853',null,6);title('RPmods',56,8,24,white,'center');
- title('FIGHTERS',-5,59,96,white);
- line(1,118,47,118,gold,2);title('B  L  O  O  M',60,117,22,gold);line(177,118,265,118,gold,2);ctx.restore();
- navigations.forEach(([name,note],i)=>{
-  const x=l,yy=292+i*82+top*(.24-.13*i);
-  box(x-8,yy,317,71,grad(x,0,x+301,0,i?'#100f2cc7':'#902753eb','#21132faf','#16162a00'));
-  box(x-8,yy,3,71,i?'#f7e5cc55':gold);
-  menuIcon(i,x+33,yy+35);title(name,x+73,yy+21,31);label(note,x+73,yy+52,16,pale);
-  area(x-8,yy,319,75,()=>{returnMode='lobby';i===3?openEditor():go(['gacha','guide','settings'][i])})
+ if(fullFx())fallingFlowers(11);
+ previewActor(id,!!profile.worn[id],606,504+bleedY*.29,(id===0?2.87:id===1?2.81:3.04)+bleedY*.005,1,t,0);
+ fallingFlowers(fullFx()?17:8);
+ menuPanel(['lobby',id,profile.worn[id],profile.coins,profile.sound,profile.wins,profile.played,profile.difficulty,profile.pulls,profile.claimed.length,profile.closet.length,profile.owned.length].join('/'),()=>{
+  box(-bleedX,467,W+bleedX*2,253+bleedY,grad(0,467,0,720+bleedY,'#0b0a2100','#0c0b238f','#09091ffb'));
+  const y=top+32;
+  box(l-3,y-3,66,66,gold);avatar(id,l,y,60);
+  title('JUGADOR 01',l+78,y+14,27);label(profile.wins+' victorias',l+78,y+46,17,gold);
+  slash(right-318,y+2,134,50,'#0c102cb0',soft);wallet(right-286,y+27);
+  button(right-169,y+2,169,50,profile.sound?'SONIDO  ON':'SONIDO  OFF',()=>{profile.sound=!profile.sound;save();syncAudio()});
+  ctx.save();ctx.translate(l+6,133+top*.48);ctx.transform(1,0,-.09,1,0,0);
+  slash(0,-5,115,28,'#e33853',null,6);title('RPmods',56,8,24,white,'center');
+  title('FIGHTERS',-5,59,96,white);
+  line(1,118,47,118,gold,2);title('B  L  O  O  M',60,117,22,gold);line(177,118,265,118,gold,2);ctx.restore();
+  navigations.forEach(([name,note],i)=>{
+   const x=l,yy=292+i*82+top*(.24-.13*i);
+   box(x-8,yy,317,71,grad(x,0,x+301,0,i?'#100f2cc7':'#902753eb','#21132faf','#16162a00'));
+   box(x-8,yy,3,71,i?'#f7e5cc55':gold);
+   menuIcon(i,x+33,yy+35);title(name,x+73,yy+21,31);label(note,x+73,yy+52,16,pale);
+   area(x-8,yy,319,75,()=>{returnMode='lobby';i===3?openEditor():go(['gacha','guide','settings'][i])})
+  });
+  label('RPmods Games     /     v0.6.1',l,674+bottom,16,pale);
+  const taskList=tasks(),n=taskList.filter(([k])=>profile.claimed.includes(k)).length;
+  const width=291+extra*.41,x=right-width;
+  slash(x,177,width,77,'#11122bcf','#fae1aa85');
+  label('COLECCIÓN',x+28,201,16,gold);
+  label('Trajes   '+profile.closet.length+' / 5',x+27,231,18);
+  label('Auras   '+profile.owned.length+' / 6',right-31,231,18,white,'right');
+  for(let j=0;j<5;j++)box(right-125+j*19,200,16,4,j<profile.closet.length?gold:soft);
+  for(let j=0;j<2;j++){
+   const yy=266+j*73;
+   slash(x,yy,width,62,'#0b1027e5','#eee8ff80');
+   title(j?'MISIONES':'VESTIDOR',x+27,yy+30,29);
+   label(j?n+' / 4':'→',right-29,yy+31,21,gold,'right');
+   area(x,yy,width,62,()=>{model=id;go(j?'quests':'closet')})
+  }
+  if(taskList.some(([k,n,t,v])=>v>=t&&!profile.claimed.includes(k)))diamond(right-10,344,8,gold,white);
+  const baseline=616+bottom;
+  title(r.name.toUpperCase(),630,baseline-8,75,white,'center',251);
+  label(profile.worn[id]?outfits[id]+'  ·  Equipado':r.role,630,baseline+47,20,gold,'center');
+  for(let d of [-1,1]){
+   const cx=630+d*181;
+   diamond(cx,baseline,32,'#10112bc9','#ffe3b6ca');
+   title(d<0?'‹':'›',cx,baseline-4,42,white,'center');
+   area(cx-40,baseline-42,80,84,()=>{profile.hero=(id+d+roster.length)%roster.length;heroAge=0;save()})
+  }
+  button(x,479+bottom,width,60,'PRÁCTICA',()=>{practice=true;opponent='Práctica';go('select')});
+  const bx=x-46,by=557+bottom,bw=width+46;
+  slash(bx-5,by-5,bw+10,118,'#221227ad','#fff3b9',28);
+  slash(bx,by,bw,108,grad(bx,by,right,by+64,'#ed9054','#ffda8e','#fff2bc'),'#fff3bb',26);
+  slash(bx+19,by,7,108,'#fff2b7',null,26);
+  title('JUGAR',bx+bw/2,by+37,61,'#2a1222','center');
+  label('1 vs. 1   /   '+difficulty[profile.difficulty],bx+bw/2,by+83,18,'#49242a','center');
+  area(bx,by,bw,108,()=>go('match'))
  });
- label('RPmods Games     /     v0.5.0',l,674+bottom,16,pale);
- const taskList=tasks(),n=taskList.filter(([k])=>profile.claimed.includes(k)).length;
- const width=291+extra*.41,x=right-width;
- slash(x,177,width,77,'#11122bcf','#fae1aa85');
- label('COLECCIÓN',x+28,201,16,gold);
- label('Trajes   '+profile.closet.length+' / 5',x+27,231,18);
- label('Auras   '+profile.owned.length+' / 6',right-31,231,18,white,'right');
- for(let j=0;j<5;j++)box(right-125+j*19,200,16,4,j<profile.closet.length?gold:soft);
- for(let j=0;j<2;j++){
-  const yy=266+j*73;
-  slash(x,yy,width,62,'#0b1027e5','#eee8ff80');
-  title(j?'MISIONES':'VESTIDOR',x+27,yy+30,29);
-  label(j?n+' / 4':'→',right-29,yy+31,21,gold,'right');
-  area(x,yy,width,62,()=>{model=id;go(j?'quests':'closet')})
- }
- if(taskList.some(([k,n,t,v])=>v>=t&&!profile.claimed.includes(k)))diamond(right-10,344,8,gold,white);
- const baseline=616+bottom;
- title(r.name.toUpperCase(),630,baseline-8,75,white,'center',251);
- label(profile.worn[id]?outfits[id]+'  ·  Equipado':r.role,630,baseline+47,20,gold,'center');
- for(let d of [-1,1]){
-  const cx=630+d*181;
-  diamond(cx,baseline,32,'#10112bc9','#ffe3b6ca');
-  title(d<0?'‹':'›',cx,baseline-4,42,white,'center');
-  area(cx-40,baseline-42,80,84,()=>{profile.hero=(id+d+roster.length)%roster.length;heroAge=0;save()})
- }
- if(profile.worn[id])stance(id,true,878+extra*.32,667+bottom,.61,1,t*7);
- button(x,479+bottom,width,60,'PRÁCTICA',()=>{practice=true;opponent='Práctica';go('select')});
- const bx=x-46,by=557+bottom,bw=width+46;
- slash(bx-5,by-5,bw+10,118,'#221227ad','#fff3b9',28);
- slash(bx,by,bw,108,grad(bx,by,right,by+64,'#ed9054','#ffda8e','#fff2bc'),'#fff3bb',26);
- slash(bx+19,by,7,108,'#fff2b7',null,26);
- title('JUGAR',bx+bw/2,by+37,61,'#2a1222','center');
- label('1 vs. 1   /   '+difficulty[profile.difficulty],bx+bw/2,by+83,18,'#49242a','center');
- flourish(bx+bw*(.16+.7*((now*.29)%1)),by,10,white);
- area(bx,by,bw,108,()=>go('match'))
+ const span=337+extra*.41;
+ flourish(right-span+span*(.16+.7*((now*.29)%1)),557+bottom,10,white);
 }
 function match(){
  lobby();zones=[];full('#040819da');
@@ -247,6 +248,7 @@ function match(){
  if(elapsed>3.15)go('select')
 }
 function select(){
+ const lock=confirmedAt===null?0:now-confirmedAt;
  sceneryPlate('selection'+selection.join(''),()=>{
   scenery(img.nocturne);full('#070b25ac');
   selection.forEach((id,i)=>{
@@ -257,34 +259,42 @@ function select(){
   })
  });
  selection.forEach((id,i)=>{
-  const r=roster[id],x=i?1004:276,dir=i?-1:1,age=now-selectedAt[i];
+  const r=roster[id],x=i?1004:276,dir=i?-1:1,age=(confirmedAt??now)-selectedAt[i];
   ctx.save();ctx.beginPath();ctx.rect(i?640:-bleedX,-bleedY,640+bleedX,H+2*bleedY);ctx.clip();
   for(let v=0;v<3;v++)circle(x,368,236+v*48,null,r.light+'68',1,now*.15+v,now*.15+v+4.8);
-  portrait(id,x-dir*32,48-bleedY*.34,854+bleedY*.8,dir,age);
+  const px=x-dir*((id===2||id===1?22:4)+bleedX*.43);
+  const z=(id===2?2.53:id===1?2.6:id===0?2.54:2.65)+bleedY*.004;
+  previewActor(id,!i&&!!profile.worn[id],px,503+bleedY*.39,z,dir,age,lock);
   box(i?640:-bleedX,340,640+bleedX,380+bleedY,grad(0,340,0,626,'#05091700','#05091dfa'));ctx.restore();
-  const px=x+dir*213;
-  halo(px,469,139,r.color+'85');
-  ctx.save();ctx.translate(px,561);ctx.scale(1,.15);circle(0,0,92,'#0f082579',r.light,4);ctx.restore();
-  stance(id,!i&&profile.worn[id],px,561,.795,dir,age*7.7);
-  title(r.name.toUpperCase(),x,522,76,white,'center');label(!i&&profile.worn[id]?outfits[id]:r.role,x,573,20,gold,'center');
-  const labelX=i?1218:62;
-  box(i?1020:34,105,226,48,grad(i?1246:34,0,i?1020:260,0,'#0d0c27ec','#13112900'));title(i?'P2  /  '+opponent+' · CPU':'P1  /  TÚ',labelX,130,31,white,i?'right':'left');
-  roster.forEach((v,k)=>{
-   let xx=x-214+k*88,yy=608;box(xx-4,yy-4,84,84,id===k?gold:soft);
-   avatar(k,xx,yy,76);if(!i&&profile.worn[k])diamond(xx+67,yy+8,8,gold,white);if(id!==k)box(xx,yy,76,76,'#050a2257');
-   if(id===k){box(xx-4,yy+78,84,4,gold);diamond(xx+38,yy-8,8,gold,white)}
-   area(xx-5,yy-6,86,88,()=>{selection[i]=k;selectedAt[i]=now;sound(385,855)})
-  })
  });
- fallingFlowers(profile.quality?21:8);
- pageHeader(practice?'PRÁCTICA':'SELECCIÓN',()=>go('lobby'));label('Elige a ambas peleadoras',1226,50,19,pale,'right');
- line(640,92,640,595,'#fdd79b9c',2);
+ fallingFlowers(fullFx()?15:6);
+ menuPanel(['select',selection.join(''),profile.worn[selection[0]],practice,opponent].join('/'),()=>{
+  selection.forEach((id,i)=>{
+   const r=roster[id],x=i?1004:276;
+   title(r.name.toUpperCase(),x,522,76,white,'center');label(!i&&profile.worn[id]?outfits[id]:r.role,x,573,20,gold,'center');
+   const labelX=i?1230:50;
+   box(i?1050:34,95,196,42,grad(i?1246:34,0,i?1020:260,0,'#0d0c27ec','#13112900'));title(i?'P2  /  '+opponent+' · CPU':'P1  /  TÚ',labelX,115,26,white,i?'right':'left',174);
+   roster.forEach((v,k)=>{
+    let xx=x-214+k*88,yy=608;box(xx-4,yy-4,84,84,id===k?gold:soft);
+    avatar(k,xx,yy,76);if(!i&&profile.worn[k])diamond(xx+67,yy+8,8,gold,white);if(id!==k)box(xx,yy,76,76,'#050a2257');
+    if(id===k){box(xx-4,yy+78,84,4,gold);diamond(xx+38,yy-8,8,gold,white)}
+    area(xx-5,yy-6,86,88,()=>{selection[i]=k;selectedAt[i]=now;sound(385,855)})
+   })
+  });
+
+  pageHeader(practice?'PRÁCTICA':'SELECCIÓN',()=>go('lobby'));label('Elige a ambas peleadoras',1226,50,19,pale,'right');
+  line(640,92,640,595,'#fdd79b9c',2);
+ });
  ctx.save();ctx.translate(640,326);ctx.rotate(now*.26);diamond(0,0,89,null,'#ffedc19b');ctx.restore();
  diamond(640,326,71,'#141326c9',gold);title('VS',640,316,87,gold,'center');
- button(497,613,286,71,'CONFIRMAR',()=>go('stage'),true)
+ if(confirmedAt===null)button(497,613,286,71,'CONFIRMAR',()=>{confirmedAt=now;zones=[];cue()},true);
+ else{
+  zones=[];title('LISTAS',640,644,48,gold,'center');
+  if(lock>=.76)go('stage')
+ }
 }
 function chooseStage(){
- bg(stage,.17);full(grad(0,220,0,720,'#08091c00','#080b20ed'));pageHeader('ESCENARIO',()=>{mode='select';elapsed=1});
+ bg(stage,.17);full(grad(0,220,0,720,'#08091c00','#080b20ed'));pageHeader('ESCENARIO',()=>{mode='select';confirmedAt=null;elapsed=1});
  arenas.forEach((s,i)=>{
   const x=42+i*202;box(x-3,488,193,121,i===stage?gold:soft);
   const im=mapArt(i),sw=Math.min(im.width,im.height*1.63);
@@ -301,7 +311,7 @@ const tips=[
  'Akira   /   Las agujas de hielo ralentizan a tu rival durante 1,6 segundos.'
 ];
 function loadingScene(){
- const t=clamp(elapsed/(practice?1.4:2.45),0,battleLoaded?1:.94);
+ const t=clamp(elapsed/(practice?1.4:2.45),0,1);
  bg(stage,.68);
  selection.forEach((id,i)=>{
   ctx.save();ctx.beginPath();ctx.rect(i?640:-bleedX,-bleedY,640+bleedX,H+2*bleedY);ctx.clip();
@@ -318,7 +328,7 @@ function loadingScene(){
  title(practice?'PRÁCTICA':'VS',640,506,practice?49:72,gold,'center');label(arenas[stage],640,562,23,white,'center');
  box(61,609,1158,4,soft);box(61,609,1158*t,4,gold);diamond(61+1158*t,611,7,gold);
  label(tips[selection[0]],640,660,22,white,'center');
- if(t>=1&&battleLoaded)go(practice?'fight':'dialog')
+ if(t>=1)go(practice?'fight':'dialog')
 }
 let guideId=0;
 function guide(){
@@ -353,7 +363,7 @@ function guide(){
  });
  line(744,506,1195,506,soft);
  label('Las flechas se invierten si miras a la izquierda.',744,533,18,pale);
- const notes=guideId===2?['En salto   ↓← C picada   /   ↓→ C abanico','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
+ const notes=guideId===2?['En salto   ↓← o ↙ + C picada   /   ↓→ C abanico','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
  notes.forEach((s,i)=>label(s,744,569+35*i,18,i===2?gold:pale,'left',457))
 }
 function settings(){
@@ -365,13 +375,12 @@ function settings(){
  button(184,564,440,72,profile.quality?'GRÁFICOS   /   ALTA':'GRÁFICOS   /   LIGERA',()=>{
   profile.quality=profile.quality?0:1;save();resizeGame()
  });
- label(profile.quality?'Más resolución y partículas.':'Menos partículas y menor resolución interna.',660,596,20,pale);
+ label(profile.quality?'Alta resolución y efectos adaptativos.':'Menos partículas y menor resolución interna.',660,596,20,pale);
  label('El progreso y los controles se guardan en este dispositivo.',640,675,19,pale,'center')
 }
 let model=0,garment=-1;
 function mannequin(id,alt,x,y,height){
- const d=rects['c'+id*3][0][3],w=320*height/d;
- ctx.drawImage(img.fitting,id*320,328-d,320,d,x-w/2,y-height,w,height)
+ showActor(id,alt,introPose(id,elapsed+1.45),x,y,height/327,1)
 }
 function closet(){
  bg([1,2,2,1,0][model],.52);pageHeader('VESTIDOR',()=>go('lobby'));wallet();
@@ -496,7 +505,19 @@ function reveal(){
  motes(55+tier*29,c,4);
  alpha(Math.max(0,.86-Math.abs(t)*4));full(white);alpha(1)
 }
+// Hysteresis prevents effect density from flickering on uneven WebView
+// frames. Never change input projection, animation sampling or combat timing.
+let spareEffects=true,slowTime=0,fastTime=0;
+function fullFx(){return profile.quality&&spareEffects}
+function budgetEffects(dt){
+ if(dt<=0||dt>.18||document.hidden)return;
+ slowTime=dt>1/44?slowTime+dt:Math.max(0,slowTime-dt);
+ fastTime=dt<1/53?fastTime+dt:Math.max(0,fastTime-2*dt);
+ if(spareEffects&&slowTime>.75){spareEffects=false;fastTime=slowTime=0}
+ if(!spareEffects&&fastTime>2.5){spareEffects=true;fastTime=slowTime=0}
+}
 function frame(ts){
+ if(last&&(mode==='lobby'||mode==='select'||mode==='fight'))budgetEffects((ts-last)*.001);
  sampleFight(ts);
  const dt=Math.min(.08,(ts-last)*.001||.016);last=ts;
  if(!document.hidden){
@@ -511,8 +532,6 @@ function frame(ts){
  }
  requestAnimationFrame(frame)
 }
-// Only the two selected costumes are decoded. The wardrobe has one compact preview atlas.
-let battleLoaded=true;
 function loadArt(k){
  if(img[k])return Promise.resolve();
  return new Promise((res,rej)=>{
@@ -520,20 +539,9 @@ function loadArt(k){
   im.onload=()=>{img[k]=im;res()};im.onerror=()=>rej(Error(k));im.src=k+'.webp'
  })
 }
-function prepareMatch(){
- const names=new Set(selection.flatMap((id,i)=>[0,1,2].map(n=>(!i&&profile.worn[id]?'c':'a')+(id*3+n))));
- selection.forEach((id,i)=>{
-  names.add('walk'+id);names.add('strike'+id);
-  if(id===2)for(let j of [1,2])names.add((!i&&profile.worn[id]?'cr':'lv')+j)
- });
- if(typeof Image!=='undefined')for(const k of Object.keys(img))if((rects[k]||/^(walk|strike)\d+$/.test(k))&&!names.has(k))delete img[k];
- const missing=[...names].filter(k=>!img[k]);
- battleLoaded=!missing.length;
- if(!battleLoaded)Promise.all(missing.map(loadArt)).then(()=>battleLoaded=true).catch(e=>{go('lobby');toast('Error al cargar '+e.message)})
-}
 async function boot(){
  requestAnimationFrame(frame);
- const images=[...portraits,...stances,'atrium','frost','rift','relics','fitting','nocturne','sol'];
+ const images=[...portraits,...actorSheets,'gear','winter','atrium','frost','rift','relics','nocturne','sol'];
  try{
   await Promise.all([...images.map(loadArt),
    document.fonts.load('32px display').catch(()=>{}),document.fonts.load('32px label').catch(()=>{})]);

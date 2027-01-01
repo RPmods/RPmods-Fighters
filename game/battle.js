@@ -1,6 +1,6 @@
 'use strict';
 let camera=WORLD/2,mag=1.15;
-const perf={start:0,frames:0,fps:0,ticks:0,cost:0,mean:0,reported:false};
+const perf={start:0,frames:0,fps:0,ticks:0,cost:0,mean:0,reported:0,low:0,high:0};
 function sampleFight(ts){
  if(mode!=='fight'||!perf.start||ts-perf.start>2000){
   perf.start=ts;perf.frames=perf.cost=perf.ticks=0;return
@@ -9,10 +9,15 @@ function sampleFight(ts){
  if(ts-perf.start>=1000){
   perf.fps=Math.round(perf.frames*1000/(ts-perf.start));
   perf.mean=perf.cost/Math.max(1,perf.ticks);
-  if(nativeTick&&!perf.reported&&perf.ticks>=30){
-   console.info('RPCombat sample '+perf.fps+' fps · '+perf.mean.toFixed(2)+' ms/tick');
-   perf.reported=true
+  if(nativeTick&&perf.reported<6&&perf.ticks>=15){
+   console.info('RPCombat sample '+perf.fps+' fps · '+perf.mean.toFixed(2)+' ms/tick · '+canvas.width+'x'+canvas.height);
+   perf.reported++
   }
+  // Require consecutive seconds: loading a new arena must not lower quality.
+  perf.low=perf.fps<34?perf.low+1:0;
+  perf.high=perf.fps>=55?perf.high+1:0;
+  if(!reducedDensity&&perf.low>=2)renderDensity(true);
+  else if(reducedDensity&&perf.high>=6)renderDensity(false);
   perf.start=ts;perf.frames=perf.cost=perf.ticks=0
  }
 }
@@ -30,7 +35,7 @@ function burst(e){
    sound(109,38,.24,.48);sound(840,120,.18,.21,0,true)
   }
   if(!guard&&e.id===2){
-   const count=profile.quality?11:4;
+   const count=fullFx()?11:4;
    for(let j=0;j<count;j++){
     const a=j*2.4+duel.tick*.4;
     particles.push({petal:a,x,y,dx:e.dir*(85+Math.cos(a)*257),dy:-50-Math.sin(a)*211,
@@ -40,7 +45,7 @@ function burst(e){
   sound(guard?1770:190,guard?700:40,.23,guard?.22:.48);sound(guard?6400:3250,230,.17,.52,0,true);
   if(e.combo>1||e.counter)hits[e.side]=[e.counter?'CONTRA':e.combo+' HITS',now+.76];
   particles.push({x,y,life:.21,total:.21,c:e.type==='perfect'?gold:guard?'#8bd6ff':c,ring:1,dir:e.dir,guard,level:e.level});
-  for(let i=0;i<(profile.quality?9+e.level*4:5+e.level);i++){
+  for(let i=0;i<(fullFx()?9+e.level*4:5+e.level);i++){
    let a=Math.random()*TAU,s=120+Math.random()*670;
    particles.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.14+Math.random()*.19,total:.33,id:e.id,c:guard?'#a9efff':[c,white,gold][i%3]})
   }
@@ -56,11 +61,11 @@ function burst(e){
  else if(e.type==='land'){
   sound(166,72,.19,e.heavy?.4:.13);
   if(e.heavy)shake=7;
-  for(let i=0;i<(e.heavy?20:7);i++)particles.push({x:e.x,y:580,dx:(i%2?1:-1)*(80+Math.random()*240),dy:-Math.random()*145,life:.23,total:.24,c:'#ffeacc'})
+  for(let i=0;i<(fullFx()?(e.heavy?20:7):(e.heavy?8:4));i++)particles.push({x:e.x,y:580,dx:(i%2?1:-1)*(80+Math.random()*240),dy:-Math.random()*145,life:.23,total:.24,c:'#ffeacc'})
  }
 }
 function paintFx(dt){
- const budget=profile.quality?125:50;
+ const budget=fullFx()?125:50;
  if(particles.length>budget)particles.splice(0,particles.length-budget);
  for(let o of particles){
   o.life-=dt;if(o.life<=0)continue;let a=o.life/o.total;alpha(a);
@@ -89,7 +94,7 @@ function paintFx(dt){
   }else{
    o.x+=o.dx*dt;o.y+=o.dy*dt;o.dy+=dt*680;
    const x=o.x,y=o.y,dx=o.dx*.073,dy=o.dy*.073;
-   if(!profile.quality)line(x,y,x+dx,y+dy,o.c,3*a);
+   if(!fullFx())line(x,y,x+dx,y+dy,o.c,3*a);
    else if(o.id===4){
     poly([x-dy*.09,y+dx*.09,x+1.4*dx,y+1.4*dy,x+dy*.08,y-dx*.08,x-dx*.37,y-dy*.37],o.c,white)
    }else{
@@ -111,7 +116,7 @@ function slashTrail(t,ry,m,id){
  ctx.rotate(lift?1.33-2.02*t:(m.pose===13?.63:-.83)*(1-2*t));
  ctx.globalCompositeOperation='lighter';alpha(Math.min(1,Math.sin(t*Math.PI)*1.32));
  const hue=id===0?'#ff7934':r.color;
- for(let j=0;j<(profile.quality?3:1);j++){
+ for(let j=0;j<(fullFx()?3:1);j++){
   ctx.save();ctx.rotate(j*.13);ctx.scale(1-j*.067,1-j*.11);
   ctx.beginPath();ctx.moveTo(-45,-57);
   ctx.bezierCurveTo(71,-84,157,-47,151,30);
@@ -128,111 +133,24 @@ function glyph(x,y,size,col,t){
  for(let i=0;i<3;i++){diamond(0,0,size*(1-.18*i),i===2?white:null,i===0?white:col);ctx.rotate(.48)}
  circle(0,0,size*.82,null,white,2);ctx.restore()
 }
-// Ladyfuyu's two hand-drawn extensions: 48–63 aerial, 64–79 ground.
-// Select by simulation time, so hitstop holds the exact contact drawing.
-function fuyuFrame(p){
- const m=p.attack,k=p.key,t=p.t;
- if(p.stun||p.guard||p.roll||p.hop||p.fall||p.wakeup)return -1;
- if(!m){
-  if(p.y||p.vy)return p.vy>15?49:p.vy>7?50:p.vy>-4?51:p.vy>-13?56:59;
-  if(p.land)return p.land>6?60:p.land>3?61:p.land>1?62:63;
-  if(p.duck||p.walk||p.block)return -1;
-  return -1
- }
- if(k==='airDive'||k==='airFan'||m.hidden){
-  const offset=m.hidden?t-17:t;
-  if(offset<0)return t<4?67:t<11?74:51;
-  if(p.y===0&&t>m.start)return p.land>2?60:p.land?61:63;
-  return offset<3?52:offset<5?53:offset<8?54:55
- }
- if(k==='airPetal')return t<4?52:t<7?53:t<11?54:55;
- if(k==='airB'||k==='airD'||k==='airBlow')return t<m.start-3?56:t<m.start?57:t<m.start+6?58:59;
- if(k==='airA'||k==='airC')return t<m.start?52:t<m.start+4?53:t<m.start+8?54:56;
- if(m.hits){
-  if(!p.contacts)return t<m.start-4?67:t<m.start?76:77;
-  if(p.contacts===m.hits)return t<p.nextHit?75:t<p.nextHit+5?78:79;
-  const u=m.gap-(p.nextHit-t);
-  return (p.contacts%2?[77,77,78,79]:[71,71,70,69])[clamp(Math.floor(u*4/m.gap),0,3)]
- }
- if(k==='fR'||k==='lowC')return t<3?72:t<6?73:t<m.start?74:t<m.start+6?75:p.y?51:63;
- if(k==='A'||k==='C'||k==='fS'){
-  const u=t-m.start;
-  if(u<0)return t<m.start*.36?68:t<m.start*.75?69:70;
-  if(u<5)return k==='A'?70:71;
-  return u<9?78:u<14?79:66
- }
- return -1
-}
-function poseOf(p,i){
- if(mode==='ko'||mode==='result'){
-  if(duel.winner===2)return p.hp?28:26;
-  if(i===duel.winner)return elapsed<.21?36:elapsed<.44?28:29;
-  if(p.hp)return 27;
-  return elapsed<.08?7:elapsed<.17?24:elapsed<.38?38:elapsed<.54?25:26
- }
- if(mode==='dialog')return elapsed<.54+i*2.35?28:p.id===2?40:36;
- if(p.fall&&(p.y>0||p.vy))return p.vy>7?24:p.vy>-5?38:25;
- if(p.roll)return p.roll>19?44:p.roll>5?45:47;
- if(p.hop)return p.pose;
- if(p.id===2){const f=fuyuFrame(p);if(f!==-1)return f}
- return p.pose
-}
-// Presentation clocks advance only when a simulation step really runs.
-// A stopped hit holds its contact cel, regardless of the display refresh rate.
-function recordMovement(p){
- const dx=p.x-p.beforeX;
- if(p.walk)p.stride=((p.stride||0)+dx*p.facing/28+8)%8;
- else p.stride=0;
- p.rest=p.attack||p.stun||p.guard||p.y||p.walk||p.duck||p.fall?0:(p.rest||0)+1
-}
-function sequenceFor(p){
- if(mode==='ko'||p.fall||p.roll||p.hop||p.wakeup||p.stun||p.guard||p.y||p.vy)return;
- if(p.attack){
-  if(!['A','C'].includes(p.key))return;
-  const {start,active,end}=p.attack;
-  // Compress the wind-up for a jab. A heavy strike holds extension longer.
-  if(p.t<start)return ['strike',Math.min(3,Math.floor(p.t*4/start))];
-  if(p.t<start+active)return ['strike',p.t-start<active*.62?4:5];
-  return ['strike',Math.min(7,5+Math.floor(3*(p.t-start-active)/(end-start-active)))]
- }
- if(p.walk)return ['walk',p.stride||0];
- if(!p.duck&&!p.block&&!p.land)return ['idle',mode==='ready'?elapsed*7.8:(p.rest||0)/7.7]
-}
 function displayPosition(p,field,before){
  const prev=p[before],delta=p[field]-prev;
  if(mode!=='fight'||duel.freeze||!Number.isFinite(prev)||Math.abs(delta)>39)return p[field];
  return prev+delta*clamp(stepRemainder*60,0,1)
 }
-// A few extra animation sheets have a different pose order. Index each
-// explicitly so a knockdown never displays an attack or a guard frame.
-const extraPoses={
- a5:[33,41,44,45,36,39,25,27,40,42,43,47,37,38,45,37],
- a11:[33,41,44,45,36,39,25,27,40,42,43,47,37,38,45,37]
-};
-function frameIndex(id,n,dress){
- const order=extraPoses[(dress?'c':'a')+(id*3+2)];
- return n>=32&&order?order[n-32]:n
-}
 const kIsDive=p=>p.key==='airFan'||p.key==='airDive'||p.attack?.hidden;
 function fighter(p,i){
- const id=p.id,n=poseOf(p,i),dress=i===0&&profile.worn[id];
- const index=frameIndex(id,n,dress);
- const a=n>=48?(dress?'cr':'lv')+(n<64?'1':'2'):(dress?'c':'a')+(id*3+Math.floor(index/16));
- const [sx,sy,w,h]=rects[a][index%16];
+ const id=p.id,dress=i===0&&profile.worn[id];
  const hue=roster[id].color,fx=i===0&&profile.equipped>=0?auras[profile.equipped][1]:hue;
  const out=mode==='ko',m=out?null:p.attack;
- const sequence=sequenceFor(p);
+ const rig=livePose(p,i);
  let y=585-displayPosition(p,'y','beforeY'),xx=displayPosition(p,'x','beforeX');
  if(out){
   const t=clamp((elapsed-.08)/.46,0,1);
   y=585-p.y*(1-t)-(p.hp?0:Math.sin(t*Math.PI)*87);
   if(!p.hp)xx-=p.facing*t*83
  }
- if([25,26,38,39].includes(n))xx=clamp(xx,w*.5,WORLD-w*.5);
- let anchor=({9:.4,10:.43,12:.4,13:.26,14:.28,15:.36,31:.36,32:.32,33:.42,34:.42,35:.27,41:.37,43:.42,46:.36})[n]||.5;
- if(id===2&&[12,13,14,34,35].includes(n))anchor+=.08;
- if(n>=48)anchor=[.54,.56,.57,.57,.54,.53,.48,.44,.54,.48,.43,.44,.52,.52,.53,.54,
-   .55,.55,.54,.54,.54,.55,.50,.43,.52,.52,.48,.50,.54,.43,.50,.54][n-48];
+ if(p.fall||out&&!p.hp)xx=clamp(xx,145,WORLD-145);
  ctx.save();ctx.translate(xx,586);
  ctx.scale(1,.17);circle(0,0,Math.max(38,106-p.y*.22),'#05061194');if(p.power>=100||i===0&&profile.equipped>=0)circle(0,0,112,null,fx,5);
  ctx.restore();
@@ -246,24 +164,23 @@ function fighter(p,i){
   for(let j=0;j<11;j++)diamond(xx+Math.sin(j*47+now*2)*98,y-((now*50+157*j)%311),4,fx)
  }
  ctx.save();ctx.translate(xx,y);ctx.scale(p.facing,1);
- if(!out&&p.guard){
-  // Yield at the torso on contact, then return to the planted guard.
-  ctx.rotate(-.105*clamp((p.guard-3)/9,0,1))
- }
- if(!out&&p.recoil&&p.stun&&!p.fall)ctx.rotate(-.085*Math.sin(p.recoil*Math.PI/10));
- if(!out&&p.roll&&n===45){ctx.translate(0,-115);ctx.rotate((19-p.roll)*TAU/14);ctx.translate(0,111)}
- // Keep the supporting foot planted through breathing and recovery.
+ mirrorTint=id===selection[1-i]&&i===1&&!profile.worn[id];
  function draw(off){
-  if(sequence)stance(id,dress,off,0,1,1,sequence[1],sequence[0]);
-  else ctx.drawImage(img[a],sx,sy,w,h,-w*anchor+off,-h,w,h)
+  ctx.save();ctx.translate(off,0);
+  paintActor(id,dress,rig);
+  ctx.restore()
  }
- if(profile.quality&&!out&&(p.ghost||p.roll||p.run&&p.walk||m&&m.level>2&&p.t<m.start+5)){
+ if(fullFx()&&!out&&(p.ghost||p.roll||p.run&&p.walk||m&&m.level>2&&p.t<m.start+5)){
   const speed=clamp(((p.beforeX??xx)-p.x)*p.facing,-18,18);
   const offset=p.ghost?-39:Math.abs(speed)<1?-16:speed*2;
-  alpha(.14);draw(offset*2);alpha(.26);draw(offset);alpha(1)
+  if(p.ghost){alpha(.12);draw(offset*2)}
+  alpha(.22);draw(offset);alpha(1)
  }
- if(id===selection[1-i]&&i===1&&!profile.worn[id])ctx.filter='hue-rotate(156deg)';
- draw(0);ctx.filter='none';
+ draw(0);
+ if(mirrorTint){
+  mirrorTint=false;
+  diamond(0,-350,11,'#7bc4ff',white);title('P2',0,-372,19,white,'center')
+ }
  if(m&&p.t>=m.start-3&&p.t<m.start+m.active+4){
   const t=(p.t-m.start+3)/(m.active+7),high=m.rise||m.pose===11,kick=m.pose===13;
   let ry=high?-247:m.low?-48:m.dive||m.hidden?-54:kick?-173:-195;
@@ -273,7 +190,7 @@ function fighter(p,i){
    ctx.save();ctx.translate(34,origin);
    ctx.rotate((dive?-.31:m.rise?-.94:-.56)+(m.hits&&p.contacts%2?-.25:0));
    ctx.globalCompositeOperation='lighter';
-   for(let j=0;j<(profile.quality?3:1);j++){
+   for(let j=0;j<(fullFx()?3:1);j++){
     const r=160-14*j;
     ctx.beginPath();ctx.arc(0,0,r,-2.55+u*1.45,.56+u*.7);
     ctx.arc(0,0,r-(12-3*j),.56+u*.7,-.8+u*.5,true);ctx.closePath();
@@ -287,7 +204,7 @@ function fighter(p,i){
    fan(119+Math.cos(phase*Math.PI)*34,ry+Math.sin(phase*Math.PI)*(p.contacts%2?58:-58),phase*3);
   }
   if(id===2&&m.level>=3){
-   for(let j=0;j<(profile.quality?13:6);j++){
+   for(let j=0;j<(fullFx()?13:6);j++){
     const q=t*3+j*2.4;
     diamond(65+Math.cos(q)*(50+122*t),ry+Math.sin(q)*(40+126*t),4+j%6,j%2?'#ffe9fe':'#ff96df')
    }
@@ -346,7 +263,9 @@ function hud(){
 function panorama(dt){
  const [a,b]=duel.p,dist=Math.abs(a.x-b.x),follow=1-Math.exp(-10*dt);
  const target=clamp(1.32-Math.max(0,dist-350)*.00048-Math.max(a.y,b.y)*.00075,1,1.32);
- mag=Math.min(mag+(target-mag)*follow,1280/(dist+250),550/(320+Math.max(a.y,b.y)));
+ // Leave room for the top of the head on high jumps without zooming on
+ // individual key poses. The stage floor stays below the HUD throughout.
+ mag=Math.min(mag+(target-mag)*follow,1280/(dist+250),509/(330+Math.max(a.y,b.y)));
  const half=640/mag,center=(a.x+b.x)/2;
  camera=clamp(camera+(clamp(center,half,WORLD-half)-camera)*follow,
   Math.max(half,Math.max(a.x,b.x)-half+120),Math.min(WORLD-half,Math.min(a.x,b.x)+half-120));
@@ -364,7 +283,7 @@ function panorama(dt){
   if(profile.quality&&stage===1)halo(640,136,396,'#ff37003a')
  },pad,(.5-clamp(ratio,0,1))*223*zoom);
  const ice=stage===0,rift=stage===1;
- for(let j=0;j<(profile.quality?65:26);j++){
+ for(let j=0;j<(fullFx()?48:21);j++){
   const plane=j%3,speed=(plane+1)*14;
   const x=((j*211+now*speed*.36-camera*(.19+.22*plane))%(vw+120)+vw+120)%(vw+120)-bleedX-60;
   let y=(j*79+now*speed)%(vh+45)-bleedY-22;
@@ -388,7 +307,7 @@ function panorama(dt){
    line(x-12,y+flap,x,y,'#322746ad',2);line(x,y,x+11,y+flap,'#322746ad',2)
   }
  }
- if(profile.quality&&(ice||rift)){
+ if(fullFx()&&(ice||rift)){
   for(let j=0;j<9;j++){
    const x=j*310-camera*.61+110,y=142+(j*93)%355+Math.sin(j+now)*18;
    ctx.save();ctx.translate(x,y);ctx.rotate(j+now*.48);
@@ -406,7 +325,7 @@ function arena(dt){
  const active=duel.p[0].attack&&!duel.p[1].attack?0:1;
  fighter(duel.p[1-active],1-active);fighter(duel.p[active],active);
  for(let s of duel.shots){
-  if(profile.quality){
+  if(fullFx()){
    const c=roster[s.owner.id].color;
    ctx.save();ctx.translate(s.x,586-s.y);ctx.rotate(Math.atan2(-s.dy,s.speed));ctx.globalCompositeOperation='lighter';
    for(let j=0;j<4;j++){
@@ -456,7 +375,7 @@ function dialogue(){
    box(i?640:-bleedX,-bleedY,640+bleedX,H+bleedY*2,grad(from,0,640,0,'#090e25b9','#0a0d2333','#090e2500'));ctx.restore()
   }
  }
- fallingFlowers(profile.quality?22:8);
+ fallingFlowers(fullFx()?22:8);
  box(-bleedX,406,W+2*bleedX,314+bleedY,grad(0,406,0,649,'#070a1a00','#060818fe'));
  const edge=Math.max(0,bleedX-sideInset)*.66,y=546+bleedY*.61;
  line(59-edge,y+41,1220+edge,y+41,r.light,1.5);
@@ -474,7 +393,7 @@ function results(){
   halo(317,305,459,r.color+'91')
  });
  portrait(id,324-bleedX*.3,16-bleedY*.4,951+bleedY,1,elapsed,s,elapsed-.28);
- fallingFlowers(profile.quality?29:10);
+ fallingFlowers(fullFx()?29:10);
  box(-bleedX,395,W+bleedX*2,325+bleedY,grad(0,395,0,671,'#07071a00','#080e23f7'));
  const k=Math.max(0,.55-elapsed)/.55;
  title(ok?'VICTORIA':'DERROTA',927+k*k*156,146,121,ok?gold:white,'center');
@@ -539,6 +458,7 @@ function battle(dt){
    for(const p of duel.p){p.beforeX=p.x;p.beforeY=p.y}
    duel.step(input(true),practice?{}:null);
    if(advancing)for(const p of duel.p)recordMovement(p);
+   else for(const p of duel.p)p.prevMotion=p.motion;
    if(stamp){perf.ticks++;perf.cost+=performance.now()-stamp}
    duel.events.forEach(burst)
   }

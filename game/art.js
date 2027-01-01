@@ -33,20 +33,16 @@ function halo(x,y,r,color){
  ctx.drawImage(sprite,x-r,y-r,2*r,2*r)
 }
 const portraits=roster.map((_,i)=>'hero'+i);
-const stances=roster.map((_,i)=>'idle'+i);
-let selectedAt=[0,0];
-// Landmarks on the 1024 × 1536 master illustrations. Mouth corners and
-// lash lines are local to the portrait, including when facing left.
+let selectedAt=[0,0],confirmedAt=null;
+// Leave the artist's eyes untouched. Dialogue uses mouth coordinates only.
 const marks=[
- [[664,463,36,-.29],[613,378,528,376],[697,369,678,375],[282,118,604],'#ffc9b9'],
- [[587,368,37,-.06],[542,280,491,266],[625,291,616,294],[206,31,593],'#ffcec8'],
- [[662,362,40,.07],[629,284,558,272],[701,301,686,299],[307,46,564],'#ffd4ca'],
- [[726,329,31,.12],[681,235,630,223],[761,270,742,262],[312,14,600],'#dd8975'],
- [[678,352,30,.22],[649,261,606,244],[711,300,699,294],[322,27,612],'#e6ccd0']
+ [[664,463,36,-.29],[282,118,604]],[[587,368,37,-.06],[206,31,593]],
+ [[662,362,40,.07],[307,46,564]],[[726,329,31,.12],[312,14,600]],
+ [[678,352,30,.22],[322,27,612]]
 ];
 const faces=[];
 function avatar(id,x,y,size){
- const [sx,sy,d]=marks[id][3],im=img[portraits[id]],k=im.width/1024;
+ const [sx,sy,d]=marks[id][1],im=img[portraits[id]],k=im.width/1024;
  box(x,y,size,size,roster[id].color);
  box(x,y,size,size,'#0a0c2c87');
  if(!faces[id]){
@@ -66,30 +62,6 @@ function speaking(id,t,s){
  ctx.clip();ctx.beginPath();ctx.ellipse(0,gap*.84,w*.31,gap*.48,0,0,TAU);
  ctx.fillStyle='#ed8591';ctx.fill();box(-w/2,-gap,w,gap*1.1,'#fff7e6');ctx.restore()
 }
-function gaze(id,t){
- const mask=marks[id],phase=(t+id*.53)%(3.76+id*.11);
- const close=clamp(1-Math.abs(phase-1.77)/.099,0,1);
- for(let j=1;j<=2;j++){
-  const [x,y,outer,ly]=mask[j],w=j===1?1:.69;
-  if(close>0){
-   // Trace a descending lid over each iris inside the eye contour.
-   const left=j===1?outer:x-18,right=j===1?x+20:x+15;
-   ctx.save();ctx.translate(x,y);
-   if(j===1)ctx.rotate(Math.atan2(y-ly,x-outer)*.53);
-   ctx.beginPath();ctx.moveTo(left-x,-16*w);
-   ctx.quadraticCurveTo(-14,-29*w,right-x,-4*w);
-   ctx.quadraticCurveTo(2,42*w,left-x,-16*w);ctx.clip();
-   const edge=(-23+46*close)*w;
-   ctx.fillStyle=mask[4];ctx.fillRect(left-x,-42,right-left,42+edge);
-   ctx.strokeStyle='#341623';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(left-x,-15*w);
-   ctx.quadraticCurveTo(-8,edge*1.73,right-x,edge*.32);ctx.stroke();ctx.restore()
-  }else if(profile.quality){
-   circle(x+5+1.7*Math.sin(t*2),y-4,2.8*w,white)
-  }
- }
-}
-// Reuse the fitted illustration once the entrance zoom has settled. Keep the
-// eyelids, mouth and the two independent breathing phases live at display rate.
 const fitted=[{},{}];
 function fittedArt(id,face,h){
  const item=fitted[face<0?1:0],key=id+'/'+face+'/'+h+'/'+zoom;
@@ -124,22 +96,7 @@ function portrait(id,x,y,h,face=1,age=elapsed,text='',talkTime=0){
   ctx.translate(px,py+h);ctx.scale(face*scale,scale);ctx.translate(-512,-1536);
   ctx.drawImage(img[portraits[id]],0,0,1024,1536)
  }
- gaze(id,age);if(text)speaking(id,talkTime,text);
- ctx.restore()
-}
-const footX=[161,157,167,178,183],footY=[306,311,304,305,306];
-const walkLine=[
- [307,306,307,304,309,308,308,308],[306,306,307,307,304,306,307,305],
- [301,300,302,301,297,300,301,301],[305,304,305,305,304,303,305,305],
- [306,306,306,306,305,303,307,305]
-];
-function stance(id,dressed,x,y,scale,facing,phase,kind='idle'){
- const k=(Math.floor(phase)%8+8)%8+(dressed?8:0),col=k%4,row=k>>2;
- // Fractional source edges keep all feet registered on a common ground line.
- ctx.save();ctx.translate(x,y);ctx.scale(scale*facing,scale);
- const ground=kind==='walk'?walkLine[id][k%8]:footY[id];
- const pad=id===2&&kind==='strike'&&k%8===5?9:0;
- ctx.drawImage(img[kind+id],col*313.5+.75+pad,row*313.5+.75,312-pad,312,-footX[id]+pad,-ground,312-pad,312);
+ if(text)speaking(id,talkTime,text);
  ctx.restore()
 }
 function flourish(x,y,size,color){
@@ -161,4 +118,55 @@ function fallingFlowers(count){
   ctx.bezierCurveTo(4,6,-6,4,-11,0);
   ctx.fillStyle=j%3===0?'#fff4e9da':j%3===1?'#ffacbce3':'#f6759eaf';ctx.fill();ctx.restore()
  }
+}
+
+// Cache interface chrome separately from actors. Store its exact touch zones
+// with the pixels, and release it before loading a match.
+let panel=null;
+function menuPanel(tag,paint){
+ const key=[tag,canvas.width,canvas.height,zoom,bleedX,bleedY,sideInset].join('/');
+ if(panel?.key!==key){
+  const target=ctx,previous=zones;
+  const layer=panel?.layer||document.createElement('canvas');
+  layer.width=canvas.width;layer.height=canvas.height;
+  try{
+   ctx=layer.getContext('2d');zones=[];
+   ctx.setTransform(zoom,0,0,zoom,layer.width/2-640*zoom,layer.height/2-360*zoom);
+   paint();panel={key,layer,zones}
+  }finally{ctx=target;zones=previous}
+ }
+ zones.push(...panel.zones);
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(panel.layer,0,0);ctx.restore()
+}
+// An analytic emitter follows the actual wrist or prop, never the face.
+// No persistent particle list. Its phase is derived from presentation time.
+function signature(id,s,alt,t,lock){
+ const b=bindingsArt[id+(alt?5:0)],power=Math.max(s.nearFx||0,s.farFx||0,lock);
+ if(power<.08)return;
+ const [nx,ny]=socket(s.x,floorHip(s,b),s.lean,0,-90);
+ const near=id===1||id===0||id===3;
+ const [sx,sy]=socket(nx,ny,s.lean,b.shoulder[near?0:2],b.shoulder[near?1:3]);
+ let [,,x,y]=armEnds(sx,sy,near?s.near:s.far);
+ if(id===1)[x,y]=point(x,y,180-s.tool,106);
+ if(id===2)[x,y]=point(x,y,180-s.tool[1],40);
+ const ox=x,oy=y,r=roster[id],count=fullFx()?10:3;
+ ctx.save();ctx.translate(x,y);
+ ctx.globalCompositeOperation='lighter';
+ halo(0,0,17+power*17,r.color+'9c');
+ flourish(0,0,power*(id===1?10:6),white);
+ for(let k=0;k<count;k++){
+  const a=k*2.39996+t*(id===1?1.18:.36);
+  const u=(t*(id===4?.84:1.42)+k*.382)%1,life=power*4*u*(1-u);
+  const distance=7+u*(35+lock*21),x=Math.cos(a)*distance,y=Math.sin(a)*distance-u*17;
+  if((nx-(x+ox))**2+(ny-22-(y+oy))**2<28**2)continue;
+  const col=k%2?r.light:r.color;
+  if(id===2){
+   ctx.save();ctx.translate(x,y);ctx.rotate(a+u*4);ctx.scale(life,life);
+   poly([-5,0,-1,-2,3,-2,2,0,3,1,-1,2],col);ctx.restore()
+  }else if(id===4||id===1){
+   const h=life*(id===4?5:2.9);
+   poly([x,y-h,x+h*.41,y,x,y+h,x-h*.41,y],col)
+  }else line(x,y,x-Math.cos(a)*4*life,y+7*life,col,life*1.6)
+ }
+ ctx.restore()
 }

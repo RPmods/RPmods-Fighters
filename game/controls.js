@@ -1,7 +1,7 @@
 'use strict';
 // The arena stays 1280 × 720. Expand the artwork, HUD and touch plane
 // into any extra space, with the same projection for drawing and hit tests.
-let viewport;
+let viewport,projection=1,reducedDensity=false;
 let bleedX=0,bleedY=0,sideInset=0,zoom=1;
 function resizeGame(){
  const b=canvas.getBoundingClientRect(),w=b.width||W,h=b.height||H;
@@ -9,20 +9,28 @@ function resizeGame(){
  const inset=Math.max(...(window.safeSides||[0]));
  const scale=Math.min((w-inset*2)/W,h/H);
  if(scale<=0)return;
- sideInset=inset/scale;
+ projection=scale;sideInset=inset/scale;
  bleedX=Math.max(0,(w/scale-W)/2);bleedY=Math.max(0,(h/scale-H)/2);
- zoom=Math.min(profile.quality?1.42:.88,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
+ renderDensity(false);
+ resetKeys()
+}
+// Only the backing store changes. Preserve the projection and any fingers
+// already captured by the canvas when dropping the render cost mid-fight.
+function renderDensity(reduced){
+ const scale=projection,w=viewport.width||W,h=viewport.height||H;
+ reducedDensity=reduced;
+ const limit=reduced?(profile.quality?.84:.72):(profile.quality?1.42:.88);
+ zoom=Math.min(limit,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
  const width=Math.round(w*zoom/scale),height=Math.round(h*zoom/scale);
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  ctx.imageSmoothingEnabled=true;
  ctx.imageSmoothingQuality='low';
  ctx.setTransform(zoom,0,0,zoom,canvas.width/2-640*zoom,canvas.height/2-360*zoom);
- resetKeys()
 }
 function getXY(e){
  const b=viewport;
- return [640+((e.clientX-b.left)/b.width-.5)*canvas.width/zoom,
-         360+((e.clientY-b.top)/b.height-.5)*canvas.height/zoom]
+ return [640+(e.clientX-b.left-b.width*.5)/projection,
+         360+(e.clientY-b.top-b.height*.5)/projection]
 }
 function full(color){box(-bleedX-2,-bleedY-2,W+2*bleedX+4,H+2*bleedY+4,color)}
 function scenery(im,shift=0){
@@ -66,13 +74,15 @@ function closestButton(x,y,edit){
  return nearest
 }
 function stick(t,x,y){
- const b=padItem(0),dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy),r=Math.max(dist,b.r*.68);
+ const b=t.base||(t.base=padItem(0)),dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy),r=Math.max(dist,b.r*.68);
  t.x=dx/r;t.y=dy/r;
  // Separate entry and release radii, and latch a sector through small thumb tremors.
  const dead=b.r*(profile.pad?.[0]?.dead??.145);
  const angle=Math.atan2(dy,dx)*4/Math.PI;
  const delta=Math.abs(angle-(t.sector??0));
- const hold=t.sector!=null&&Math.min(delta,8-delta)<.59;
+ // Keep a steady heading near a boundary, but release the old sector
+ // earlier on a deliberate sweep at the outer edge.
+ const hold=t.sector!=null&&Math.min(delta,8-delta)<(dist>b.r*.6?.555:.59);
  const sector=hold?t.sector:Math.round(angle);
  t.sector=dist<dead*(t.sector==null?1:.68)?null:sector;
  const d=t.sector==null?5:[6,3,2,1,4,7,8,9][(sector+8)%8];
@@ -116,7 +126,12 @@ canvas.onpointerdown=e=>{
   chosen=b.index;drag={pointer:e.pointerId,dx:b.x-x,dy:b.y-y};return
  }
  const t={k:b.k,index:b.index};
- if(t.k==='joy'){if([...touches.values()].some(u=>u.k==='joy'))return;released=5;stick(t,x,y)}
+ if(t.k==='joy'){
+  if([...touches.values()].some(u=>u.k==='joy'))return;
+  // A real lift separates two taps even if both fit in one display frame.
+  if(released!==5)recordDirection(5);
+  released=5;t.base=b;stick(t,x,y)
+ }
  else put(taps,t.k);
  touches.set(e.pointerId,t)
 };
@@ -129,7 +144,11 @@ canvas.onpointermove=e=>{
   draft[chosen].y=y+drag.dy-Math.max(0,bleedY-8);
   return
  }
- const t=touches.get(e.pointerId);if(t?.k==='joy'){for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));stick(t,x,y)}
+ const t=touches.get(e.pointerId);
+ if(t?.k==='joy'){
+  for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));
+  stick(t,x,y)
+ }
 };
 function finishPointer(e,cancel){
  const t=touches.get(e.pointerId);
