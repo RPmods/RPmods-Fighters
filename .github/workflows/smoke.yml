@@ -40,8 +40,13 @@ jobs:
             sudo chmod g+rw /dev/kvm
           fi
           sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > /tmp/sdk-log
-          echo no | avdmanager create avd --force --name rp_test --package "system-images;android-33;google_apis;x86_64" --device pixel_4
-          emulator -list-avds
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force --name rp_test --path "$ANDROID_AVD_HOME/rp_test.avd" --package "system-images;android-33;google_apis;x86_64" --device pixel_4
+          test -s "$ANDROID_AVD_HOME/rp_test.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/rp_test.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/rp_test.ini"
+          emulator -list-avds | grep -Fx rp_test
           emulator -accel-check || true
       - name: Instalar y comprobar menú, selección, escenario y combate
         shell: bash
