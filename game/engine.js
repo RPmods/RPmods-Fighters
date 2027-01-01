@@ -126,7 +126,11 @@ class Fight{
   const keys=['A','B','C','D'].filter(pressed);
   for(const k of keys)p.pressAt[k]=this.tick;
   let cmd='';
-  if(pressed('A')||pressed('C')){
+  // Two thumbs rarely land on the same tick. During the first three
+  // startup ticks a down+C air normal can complete its quarter circle.
+  const early=p.id===2&&p.y>0&&p.attack===moves.airC&&p.t<=3&&
+   !p.hit&&p.airDownAt>=this.tick-3&&!keys.length;
+  if(pressed('A')||pressed('C')||early){
    let i=p.commands.length-1;
    while(i>=0&&p.commands[i][0]===5)i--;
    if(i>=0&&this.tick-p.commands[i][1]<=11)cmd=motion(p.commands.map(v=>v[0]).join(''))
@@ -151,9 +155,12 @@ class Fight{
   else if(chord('B','C'))key='max';
   else if(chord('C','D'))key=p.y?'airBlow':'blow';
   const ac=key&&key.length===1&&chord('A','C');
+  if(early&&/2(?:14|36)$/.test(cmd)){
+   p.attack=null;key='C';p.airDownAt=-99
+  }
   if(key&&key.length===1){
    if('AC'.includes(key)){
-    if(p.id===2&&p.y>0&&key==='C'&&cmd.endsWith('214'))key='airDive';
+    if(p.id===2&&p.y>0&&key==='C'&&(/214$/.test(cmd)||/1$/.test(cmd)))key='airDive';
     else if(p.id===2&&p.y>0&&key==='C'&&cmd.endsWith('236'))key='airPetal';
     else if(!p.y&&patterns[p.id].test(cmd))key='V';
     else if(!p.y&&cmd.endsWith('236236'))key=ac&&p.max?'X':'U';
@@ -172,7 +179,9 @@ class Fight{
    // combination button already sends both presses in the same tick.
    const wait=p.max&&key===prefix[p.id]+'U'&&!ac&&!z.U;
    p.buffer={key,until:this.tick+8,from:this.tick+(wait?2:0)};
-   if(!wait)p.commands=[];
+   const airDown=key==='airC'&&p.id===2&&cmd.endsWith('2');
+   p.airDownAt=airDown?this.tick:-99;
+   if(!wait)p.commands=airDown?[[2,this.tick]]:[];
   }
   if(jumped&&key!=='fH')p.jump=this.tick+4;
   p.prev={...z};
@@ -210,7 +219,9 @@ class Fight{
   this.p.forEach((p,i)=>{
    const q=this.p[1-i],m=p.attack,d=(q.x-p.x)*p.facing;
    if(!m||(p.hit&&(!m.hits||p.contacts>=m.hits||p.t<p.nextHit))||m.shot||p.t<m.start||p.t>=m.start+m.active)return;
-   if(d< -20||d>m.reach+(p.id===1&&m.level<=2&&!m.low?37:0)||Math.abs(q.y-p.y)>(m.rise?260:m.hidden?182:m.low?40:135)||m.grab&&(q.y||q.stun||q.guard)||q.duck&&p.key==='A')return;
+   // The diving heel can meet a standing head before it reaches a low guard.
+   const height=m.dive&&p.y>=q.y?(q.duck?116:169):m.rise?260:m.hidden?182:m.low?40:135;
+   if(d< -20||d>m.reach+(p.id===1&&m.level<=2&&!m.low?37:0)||Math.abs(q.y-p.y)>height||m.grab&&(q.y||q.stun||q.guard)||q.duck&&p.key==='A')return;
    checks.push([p,q,m,false]);
   });
   this.shots=this.shots.filter(s=>{

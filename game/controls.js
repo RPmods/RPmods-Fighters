@@ -66,13 +66,15 @@ function closestButton(x,y,edit){
  return nearest
 }
 function stick(t,x,y){
- const b=padItem(0),dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy),r=Math.max(dist,b.r*.68);
+ const b=t.base||(t.base=padItem(0)),dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy),r=Math.max(dist,b.r*.68);
  t.x=dx/r;t.y=dy/r;
  // Separate entry and release radii, and latch a sector through small thumb tremors.
  const dead=b.r*(profile.pad?.[0]?.dead??.145);
  const angle=Math.atan2(dy,dx)*4/Math.PI;
  const delta=Math.abs(angle-(t.sector??0));
- const hold=t.sector!=null&&Math.min(delta,8-delta)<.59;
+ // Keep a steady heading near a boundary, but release the old sector
+ // earlier on a deliberate sweep at the outer edge.
+ const hold=t.sector!=null&&Math.min(delta,8-delta)<(dist>b.r*.6?.555:.59);
  const sector=hold?t.sector:Math.round(angle);
  t.sector=dist<dead*(t.sector==null?1:.68)?null:sector;
  const d=t.sector==null?5:[6,3,2,1,4,7,8,9][(sector+8)%8];
@@ -116,7 +118,12 @@ canvas.onpointerdown=e=>{
   chosen=b.index;drag={pointer:e.pointerId,dx:b.x-x,dy:b.y-y};return
  }
  const t={k:b.k,index:b.index};
- if(t.k==='joy'){if([...touches.values()].some(u=>u.k==='joy'))return;released=5;stick(t,x,y)}
+ if(t.k==='joy'){
+  if([...touches.values()].some(u=>u.k==='joy'))return;
+  // A real lift separates two taps even if both fit in one display frame.
+  if(released!==5)recordDirection(5);
+  released=5;t.base=b;stick(t,x,y)
+ }
  else put(taps,t.k);
  touches.set(e.pointerId,t)
 };
@@ -129,7 +136,11 @@ canvas.onpointermove=e=>{
   draft[chosen].y=y+drag.dy-Math.max(0,bleedY-8);
   return
  }
- const t=touches.get(e.pointerId);if(t?.k==='joy'){for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));stick(t,x,y)}
+ const t=touches.get(e.pointerId);
+ if(t?.k==='joy'){
+  for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));
+  stick(t,x,y)
+ }
 };
 function finishPointer(e,cancel){
  const t=touches.get(e.pointerId);

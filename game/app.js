@@ -350,7 +350,7 @@ function guide(){
  });
  line(744,506,1195,506,soft);
  label('Las flechas se invierten si miras a la izquierda.',744,533,18,pale);
- const notes=guideId===2?['En salto   ↓← C picada   /   ↓→ C abanico','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
+ const notes=guideId===2?['En salto   ↓← o ↙ + C picada   /   ↓→ C abanico','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
  notes.forEach((s,i)=>label(s,744,569+35*i,18,i===2?gold:pale,'left',457))
 }
 function settings(){

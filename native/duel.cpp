@@ -236,8 +236,9 @@ struct Battle {
    if(!u.active||(u.hit&&(!m.hits||u.contacts>=m.hits||u.t<u.nextHit))||m.shot||
       u.t<m.start||u.t>=m.start+m.active)continue;
    const double dx=(v.x-u.x)*u.facing;
+   const int height=m.dive&&u.y>=v.y?(v.duck?116:169):m.rise?260:m.hidden?182:m.low?40:135;
    if(dx< -20||dx>m.reach+(u.id==1&&m.level<=2&&!m.low?37:0)||
-      std::abs(v.y-u.y)>(m.rise?260:m.hidden?182:m.low?40:135)||
+      std::abs(v.y-u.y)>height||
       (m.grab&&(v.y||v.stun||v.guard))||(v.duck&&u.key==M_A))continue;
    hits[i]=u.key;
   }
