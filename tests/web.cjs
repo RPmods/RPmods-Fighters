@@ -37,13 +37,18 @@ async function test(browser,url,mobile){
  assert.equal(await page.textContent('#begin'),'INICIAR');
  assert.equal(await page.evaluate(()=>nativeTick===null&&loading&&music.paused),true);
  if(mobile){
-  await shot('vertical');await page.tap('#begin');
+  await page.waitForTimeout(500);await shot('vertical');await page.tap('#begin');
+  await page.waitForSelector('#rotate',{state:'visible'});
   assert.equal(await page.isVisible('#cover'),true);
   await page.setViewportSize({width:1280,height:720});
   await page.waitForFunction(()=>!matchMedia('(orientation: portrait)').matches);
   await page.tap('#begin')
  }else{
   await page.waitForTimeout(500);await shot('portada');
+  if(await page.isVisible('#expand')){
+   await page.click('#expand');await page.waitForFunction(()=>!!document.fullscreenElement);
+   await page.keyboard.press('f');await page.waitForFunction(()=>!document.fullscreenElement)
+  }
   await page.click('#guide');await page.waitForSelector('#help[open]');
   await page.click('#help button');
   await page.evaluate(()=>document.activeElement.blur());
@@ -71,9 +76,10 @@ async function test(browser,url,mobile){
  const x=await page.evaluate(()=>duel.p[0].x);
  if(mobile){
   await page.touchscreen.tap(1016,626);
-  await page.waitForFunction(()=>duel.p[0].key==='A'||duel.p[0].history.length);
+  await page.waitForFunction(()=>duel.p[0].history.includes('A'));
+  await shot('tactil');
   await page.setViewportSize({width:390,height:844});await page.waitForSelector('#rotate:visible');
-  await page.setViewportSize({width:1280,height:720});await page.waitForSelector('#rotate:hidden')
+  await page.setViewportSize({width:1280,height:720});await page.waitForSelector('#rotate',{state:'hidden'})
  }else{
   await page.keyboard.down('ArrowLeft');await page.waitForFunction(x=>duel.p[0].x<x-10,x);
   await page.keyboard.up('ArrowLeft');await page.keyboard.press('j');

@@ -30,7 +30,8 @@ window.webLauncher=(()=>{
  });
  el('guide').onclick=()=>guide.showModal();
  enter.onclick=()=>{
-  if(!ready||started||guide.open||portrait.matches)return;
+  if(!ready||started||guide.open)return;
+  if(portrait.matches){rotate.hidden=false;return}
   started=true;cover.hidden=true;begin()
  };
  window.addEventListener('keydown',e=>{
