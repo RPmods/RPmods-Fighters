@@ -65,7 +65,7 @@ for(let id=0;id<prefix.length;id++){
 const nativeTick=typeof RPCombat!=='undefined'?connectSimulation(RPCombat,moves):null;
 function actor(id,x,facing,power=0){
  return {id,x,facing,power,y:0,vy:0,hp:1000,trail:1000,vx:0,attack:null,t:0,stun:0,guard:0,fall:0,roll:0,run:false,duck:false,block:false,
-  max:0,sequence:[],history:[],back:-99,hop:0,chill:0,contacts:0,chain:0,downTime:0,wakeup:0,land:0,recoil:0,combo:0,walk:0,prev:{},commands:[],buffer:null,lastTap:-99,pose:0,hit:false,energy:0,ghost:0,guardGauge:100};
+  max:0,sequence:[],history:[],back:-99,hop:0,chill:0,contacts:0,chain:0,downTime:0,wakeup:0,land:0,recoil:0,combo:0,walk:0,prev:{},pressAt:{},guardAt:-99,commands:[],buffer:null,lastTap:-99,pose:0,hit:false,energy:0,ghost:0,guardGauge:100};
 }
 class Fight{
  constructor(first,second,difficulty=1,random=Math.random){
@@ -80,13 +80,17 @@ class Fight{
  cpu(){
   const [enemy,p]=this.p,d=Math.abs(enemy.x-p.x),f=p.facing,r=this.random,l=this.level;
   if(--this.decision>0)return this.plan;
-  this.decision=Math.floor(13+r()*12-l*4);
+  this.decision=Math.floor(15+r()*11-l*4);
+  // React to visible attacks and punish a missed heavy during its recovery.
+  const windup=enemy.attack&&enemy.t>=9-l*3,miss=windup&&!enemy.hit&&enemy.t>=enemy.attack.start+enemy.attack.active;
   let z={}; const chance=a=>r()<a;
   if(l&&hiddenReady(p)&&d<410&&chance(.5))z.H=true;
   else if(l&&p.hp<=250&&!p.max&&p.power>=200&&chance(.44)){z.B=z.C=true}
   else if(l&&p.attack&&p.hit&&p.attack.level<3){z[p.attack.level===1?'C':'S']=true}
   else if(l&&p.id===2&&p.y>68&&d<280&&chance(.62))z.S=true;
-  else if((enemy.attack&&d<250||this.shots.some(s=>s.owner===enemy&&Math.abs(s.x-p.x)<280))&&chance(.24+.23*l)){
+  else if(miss&&l&&d<167&&chance(.28*l))z[d<140?'A':'C']=true;
+  else if(enemy.y>52&&enemy.vy<7&&d<183&&chance(.2*l))z.R=true;
+  else if((windup&&!miss&&d<250||this.shots.some(s=>s.owner===enemy&&Math.abs(s.x-p.x)<280))&&chance(.24+.23*l)){
    z.x=-f;z.down=!!enemy.attack?.low;
   }else if(d>202){
    if(p.id&&chance(.33))z.S=true;
@@ -103,6 +107,8 @@ class Fight{
   const rel=(z.x||0)*p.facing,dir=(z.down?2:z.up?8:5)+rel;
   const log=v=>{p.history.push(v);if(p.history.length>11)p.history.shift()};
   const pressed=k=>z[k]&&(!p.prev[k]||z.pulses?.[k]);
+  if(rel===-1&&p.prev.x!==-p.facing&&!p.guard&&!p.stun&&!p.attack&&!p.y)p.guardAt=this.tick;
+  if(rel!==-1)p.guardAt=-99;
   let jumped=pressed('up');
   for(const d of [...(z.path||[]).map(v=>p.facing===1?v:v+2*(1-((v-1)%3))),dir]){
    if(d===p.dir)continue;
@@ -116,10 +122,15 @@ class Fight{
    if(d!==5)log('·↙↓↘←·→↖↑↗'[p.facing===1?d:d+2*(1-((d-1)%3))]);
    p.commands.push([d,this.tick]);p.dir=d;
   }
-  p.commands=p.commands.filter(v=>this.tick-v[1]<=38).slice(-24);
-  const last=p.commands.filter(v=>v[0]!==5).at(-1);
-  const cmd=last&&this.tick-last[1]<10?motion(p.commands.map(v=>v[0]).join('')):'';
+  while(p.commands.length&&(this.tick-p.commands[0][1]>38||p.commands.length>24))p.commands.shift();
   const keys=['A','B','C','D'].filter(pressed);
+  for(const k of keys)p.pressAt[k]=this.tick;
+  let cmd='';
+  if(pressed('A')||pressed('C')){
+   let i=p.commands.length-1;
+   while(i>=0&&p.commands[i][0]===5)i--;
+   if(i>=0&&this.tick-p.commands[i][1]<=11)cmd=motion(p.commands.map(v=>v[0]).join(''))
+  }
   if(keys.length)log(keys.join('+'));
   let key=['H','U','S','R','C','D','B','A'].find(pressed);
   if(hiddenReady(p)){
@@ -130,6 +141,7 @@ class Fight{
   }else p.sequence=[];
   const chord=(a,b)=>{
    if(!z[a]||!z[b]||!(pressed(a)||pressed(b)))return false;
+   if(Math.abs(p.pressAt[a]-p.pressAt[b])>3)return false;
    const old=p.attack;
    if(old&&!p.hit&&old.level<=2&&p.t<=3&&p.t<old.start&&
       (p.key.endsWith(a)||p.key.endsWith(b)))p.attack=null;
@@ -334,15 +346,17 @@ class Fight{
   }
   let dir=q.x>p.x?1:-1;
   let guard=(q.block||q.guard>0)&&!q.y&&!m.grab&&!m.hidden&&(!m.low||q.duck)&&(!m.high||!q.duck);
-  if(guard){
+  const precise=guard&&this.tick-q.guardAt<=4;
+  if(precise)q.guardAt=-99;
+  if(guard&&!precise){
    q.guardGauge-=m.level*8+3;
    if(q.guardGauge<=0){q.guardGauge=100;guard=false;this.emit('break',q)}
   }
   p.combo=guard?0:q.stun?p.combo+1:1;
-  let dmg=guard?(m.level>2?Math.floor(m.damage*.1):0):Math.round(m.damage*(counter?1.12:1)*(p.max&&m.level<4?1.12:1)*Math.max(.47,1-.11*(p.combo-1)));
+  let dmg=precise?0:guard?(m.level>2?Math.floor(m.damage*.1):0):Math.round(m.damage*(counter?1.12:1)*(p.max&&m.level<4?1.12:1)*Math.max(.47,1-.11*(p.combo-1)));
   q.hp=Math.max(guard?1:0,q.hp-dmg);
   q.attack=null;q.roll=q.hop=0;q.run=false;q.vx=dir*(guard?7:m.push*.27);
-  if(guard)q.guard=8+2*m.level;
+  if(guard)q.guard=(precise?4:8)+2*m.level;
   else {
    if(m.chill)q.chill=96;
    q.guard=0;q.stun=m.stun+(counter?5:0);q.fall=!!m.fall;q.downTime=0;q.recoil=9;q.land=0;q.jump=0;
@@ -351,8 +365,8 @@ class Fight{
   }
   this.freeze=Math.max(this.freeze,m.flurry?4:guard?6:5+m.level*2+(m.level===2?2:0));
   if(m.level<4)p.power=Math.min(300,p.power+(guard?6:11+4*m.level));
-  q.power=Math.min(300,q.power+Math.round(dmg*.18)+3);
-  this.emit(guard?'guard':'strike',p,{x:q.x-dir*32,y:q.y+(m.low?57:153),dir,damage:dmg,level:m.level,combo:p.combo,counter,hidden:m.hidden});
+  q.power=Math.min(300,q.power+Math.round(dmg*.18)+(precise?15:3));
+  this.emit(precise?'perfect':guard?'guard':'strike',p,{x:q.x-dir*32,y:q.y+(m.low?57:153),dir,damage:dmg,level:m.level,combo:p.combo,counter,hidden:m.hidden});
  }
  pose(p){
   if(p.fall)return p.y>0||p.vy?25:p.downTime<11?26:p.downTime<15?39:27;

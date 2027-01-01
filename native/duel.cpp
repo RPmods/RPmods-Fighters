@@ -198,16 +198,18 @@ struct Battle {
   }
   const int dir=b.x>a.x?1:-1;
   bool guard=(b.block||b.guard)&&!b.y&&!m.grab&&!m.hidden&&(!m.low||b.duck)&&(!m.high||!b.duck);
-  if(guard){
+  const bool precise=guard&&tick-b.guardAt<=4;
+  if(precise)b.guardAt=-99;
+  if(guard&&!precise){
    b.guardGauge-=m.level*8+3;
    if(b.guardGauge<=0){b.guardGauge=100;guard=false;emit(E_break,1-i);}
   }
   a.combo=guard?0:b.stun?a.combo+1:1;
-  const int damage=guard?(m.level>2?m.damage/10:0):
+  const int damage=precise?0:guard?(m.level>2?m.damage/10:0):
    int(std::round(m.damage*(counter?1.12:1)*(a.max&&m.level<4?1.12:1)*max(.47,1.-.11*(a.combo-1))));
   b.hp=max(guard?1:0,b.hp-damage);
   b.active=b.extra=b.roll=b.hop=b.run=0;b.vx=dir*(guard?7:m.push*.27);
-  if(guard)b.guard=8+2*m.level;
+  if(guard)b.guard=(precise?4:8)+2*m.level;
   else{
    if(m.chill)b.chill=96;
    b.guard=0;b.stun=m.stun+(counter?5:0);b.fall=m.fall;b.downTime=0;b.recoil=9;b.land=b.jump=b.queued=b.recovery=0;
@@ -215,8 +217,8 @@ struct Battle {
   }
   freeze=max(freeze,flurry?4:guard?6:5+m.level*2+(m.level==2?2:0));
   if(m.level<4)a.power=min(300,a.power+(guard?6:11+4*m.level));
-  b.power=min(300,b.power+int(std::round(damage*.18))+3);
-  if(size<maxEvents)events[size++]={guard?E_guard:E_strike,i,k,b.x-dir*32,b.y+(m.low?57:153),dir,damage,a.combo,counter};
+  b.power=min(300,b.power+int(std::round(damage*.18))+(precise?15:3));
+  if(size<maxEvents)events[size++]={precise?E_perfect:guard?E_guard:E_strike,i,k,b.x-dir*32,b.y+(m.low?57:153),dir,damage,a.combo,counter};
  }
  void step(){
   for(int i=0;i<2;i++){update(i);p[i].x=clamp(p[i].x,82.,width-82);}
@@ -258,7 +260,7 @@ struct Battle {
   }
   if(!in.valid||*in.s)return false;
   step();
-  out(401);out(freeze);
+  out(501);out(freeze);
   for(auto &b:p)b.write(out);
   out(count);for(int i=0;i<count;i++)shots[i].transfer(out);
   out(size);for(int i=0;i<size;i++)events[i].write(out);

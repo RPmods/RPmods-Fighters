@@ -1,21 +1,26 @@
 'use strict';
 // The arena stays 1280 × 720. Expand the artwork, HUD and touch plane
 // into any extra space, with the same projection for drawing and hit tests.
+let viewport;
 let bleedX=0,bleedY=0,sideInset=0,zoom=1;
 function resizeGame(){
  const b=canvas.getBoundingClientRect(),w=b.width||W,h=b.height||H;
+ viewport=b;
  const inset=Math.max(...(window.safeSides||[0]));
  const scale=Math.min((w-inset*2)/W,h/H);
  if(scale<=0)return;
  sideInset=inset/scale;
  bleedX=Math.max(0,(w/scale-W)/2);bleedY=Math.max(0,(h/scale-H)/2);
  zoom=Math.min(profile.quality?1.42:.88,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
- canvas.width=Math.round(w*zoom/scale);canvas.height=Math.round(h*zoom/scale);
+ const width=Math.round(w*zoom/scale),height=Math.round(h*zoom/scale);
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+ ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality='low';
  ctx.setTransform(zoom,0,0,zoom,canvas.width/2-640*zoom,canvas.height/2-360*zoom);
  resetKeys()
 }
 function getXY(e){
- const b=canvas.getBoundingClientRect();
+ const b=viewport;
  return [640+((e.clientX-b.left)/b.width-.5)*canvas.width/zoom,
          360+((e.clientY-b.top)/b.height-.5)*canvas.height/zoom]
 }
@@ -35,9 +40,13 @@ const defaultPad=[
  ['AC',1215,436,44],['AB',897,635,46],['CD',857,509,46],['BC',1019,377,47]
 ];
 const keyMap={KeyJ:'A',KeyK:'B',KeyU:'C',KeyI:'D',KeyL:'AC',Space:'AB',KeyM:'BC',KeyN:'CD',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'up',KeyA:'left',KeyD:'right',KeyS:'down',KeyW:'up'};
-let route=[];
+let route=[],released=5;
+function recordDirection(d){
+ if(route.at(-1)!==d)route.push(d);
+ if(route.length>32)route.shift()
+}
 let touches=new Map(),keys={},taps={},draft,chosen=0,picker=false,editFrom='settings',drag=null;
-function resetKeys(){route=[];keys={};touches.clear();taps={};drag=null}
+function resetKeys(){released=5;route=[];keys={};touches.clear();taps={};drag=null}
 function pause(){if(mode==='fight')go('pause');else if(mode==='pause')go('fight')}
 function padItem(index,editing=false){
  const [name,x,y,r]=defaultPad[index],v=(editing?draft:profile.pad)?.[index]||{};
@@ -52,34 +61,47 @@ function closestButton(x,y,edit){
  let nearest=null,dist=edit?1.05:1.19;
  for(let i=0;i<defaultPad.length;i++){
   const b=padItem(i,edit),d=Math.hypot(b.x-x,b.y-y)/b.r;
-  if(d<dist||(!edit&&!i&&d<1.5)){dist=d;nearest=b}
+  if(d<dist||(!edit&&!i&&d<1.72)){dist=d;nearest=b}
  }
  return nearest
 }
 function stick(t,x,y){
- const b=padItem(0),dx=x-b.x,dy=y-b.y,r=Math.max(Math.hypot(dx,dy),b.r*.67);
+ const b=padItem(0),dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy),r=Math.max(dist,b.r*.68);
  t.x=dx/r;t.y=dy/r;
+ // Separate entry and release radii, and latch a sector through small thumb tremors.
+ const dead=b.r*(profile.pad?.[0]?.dead??.145);
  const angle=Math.atan2(dy,dx)*4/Math.PI;
- const near=t.sector!=null&&Math.min(Math.abs(angle-t.sector),8-Math.abs(angle-t.sector))<.575;
- const sector=near?t.sector:Math.round(angle);
- t.sector=Math.hypot(dx,dy)<b.r*(profile.pad?.[0]?.dead??.145)?null:sector;
+ const delta=Math.abs(angle-(t.sector??0));
+ const hold=t.sector!=null&&Math.min(delta,8-delta)<.59;
+ const sector=hold?t.sector:Math.round(angle);
+ t.sector=dist<dead*(t.sector==null?1:.68)?null:sector;
  const d=t.sector==null?5:[6,3,2,1,4,7,8,9][(sector+8)%8];
- if(d!==t.dir){route.push(d);if(route.length>32)route.shift();t.dir=d}
+ if(d!==t.dir){
+  if(d!==5){t.unread=true;t.last=d}
+  recordDirection(d);t.dir=d
+ }
 }
 function put(v,k){
  if(k.length===2&&k!=='up'){v[k[0]]=true;v[k[1]]=true}
  else v[k]=true
 }
 function input(clear=false){
- const v={...taps,pulses:taps,path:route};if(clear){taps={};route=[]}
+ const v={...taps,pulses:taps,path:route};
+ let direction=released;
  for(const k of Object.values(keys))put(v,k);
  for(const t of touches.values()){
   if(t.k==='joy'){
-   const dx=(t.dir-1)%3-1;
-   if(dx)v[dx<0?'left':'right']=true;
-   if(t.dir<4)v.down=true;if(t.dir>6)v.up=true;
+   direction=t.dir===5&&t.unread?t.last:t.dir;
+   if(clear)t.unread=false
   }else put(v,t.k)
  }
+ if(direction!==5&&route.at(-1)===5&&route.at(-2)===direction)v.path=route.slice(0,-1);
+ if(direction!==5){
+  const dx=(direction-1)%3-1;
+  if(dx)v[dx<0?'left':'right']=true;
+  if(direction<4)v.down=true;if(direction>6)v.up=true
+ }
+ if(clear){taps={};route=released!==5?[5]:[];released=5}
  v.x=(v.right?1:0)-(v.left?1:0);return v
 }
 canvas.onpointerdown=e=>{
@@ -94,11 +116,12 @@ canvas.onpointerdown=e=>{
   chosen=b.index;drag={pointer:e.pointerId,dx:b.x-x,dy:b.y-y};return
  }
  const t={k:b.k,index:b.index};
- if(t.k==='joy'){if([...touches.values()].some(u=>u.k==='joy'))return;stick(t,x,y)}
+ if(t.k==='joy'){if([...touches.values()].some(u=>u.k==='joy'))return;released=5;stick(t,x,y)}
  else put(taps,t.k);
  touches.set(e.pointerId,t)
 };
 canvas.onpointermove=e=>{
+ if(!drag&&!touches.has(e.pointerId))return;
  const [x,y]=getXY(e);
  if(drag?.pointer===e.pointerId){
   const dir=defaultPad[chosen][1]<640?-1:1;
@@ -108,10 +131,24 @@ canvas.onpointermove=e=>{
  }
  const t=touches.get(e.pointerId);if(t?.k==='joy'){for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));stick(t,x,y)}
 };
-canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
- if(touches.get(e.pointerId)?.k==='joy')route.push(5);
+function finishPointer(e,cancel){
+ const t=touches.get(e.pointerId);
+ if(t?.k==='joy'){
+  if(cancel){route=[];released=5}
+  else{
+   if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))stick(t,...getXY(e));
+   // A full gesture can fit between simulation steps. Keep its last direction
+   // through the first step and inject neutral on the next one.
+   if(t.unread)released=t.last;
+   else recordDirection(5)
+  }
+ }else if(t&&cancel){
+  for(const key of t.k)delete taps[key]
+ }
  touches.delete(e.pointerId);if(drag?.pointer===e.pointerId)drag=null
-};
+}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>finishPointer(e,true);
+canvas.onpointerup=e=>finishPointer(e,false);
 window.onkeydown=e=>{
  if(e.repeat)return;unlock();if(mode==='intro'){done();return}
  if(e.code==='Escape'){if(mode==='editor'){if(picker)picker=false;else go(editFrom)}else pause();return}
@@ -127,12 +164,17 @@ function drawPad(edit=false){
  const z=input(),joy=[...touches.values()].find(t=>t.k==='joy');
  defaultPad.forEach((_,i)=>{
   const {x,y,r,k,opacity}=padItem(i,edit),sel=edit?chosen===i:k.split('').every(c=>z[c]);
-  ctx.save();alpha(opacity);
+  // Keep the combatants visible behind unpressed buttons.
+  const covered=!edit&&!sel&&duel?.p.some(p=>Math.abs(640+(p.x-camera)*mag-x)<128*mag+r&&
+    y>596-(p.y+284)*mag-r&&y<596-p.y*mag+r);
+  ctx.save();alpha(covered?opacity*.65:opacity);
   if(!i){
    circle(x,y,r,'#12162e95',sel?gold:'#f2f2ffab',sel?4:2);circle(x,y,r*.64,null,soft,2);
    for(let j=0;j<8;j++){
     ctx.save();ctx.translate(x,y);ctx.rotate(j*TAU/8);
-    poly([-r*.093,-r*.75,0,-r*.88,r*.093,-r*.75],j%2?soft:white);ctx.restore()
+    const lit=joy?.sector!=null&&(joy.sector+10)%8===j;
+    if(lit){circle(0,0,.81*r,null,'#65dfff9e',r*.31,-1.94,-1.2);ctx.scale(1.15,1.08)}
+    poly([-r*.093,-r*.75,0,-r*.88,r*.093,-r*.75],lit?gold:j%2?soft:white);ctx.restore()
    }
    circle(x+(joy?joy.x:z.x)*r*.55,y+(joy?joy.y:z.up?-1:z.down?1:0)*r*.55,r*.42,'#8493bdbb',white,3)
   }else{

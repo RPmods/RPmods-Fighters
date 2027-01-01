@@ -1,14 +1,9 @@
-## RPmods Fighters Bloom · Android 0.4.0
+# RPmods Fighters · Bloom 0.5.0
 
-Descarga **RPmods-Fighters-0.4.0.apk**. Funciona en horizontal y sin conexión, en Android 8 o posterior con WebView actualizado. Bloom se instala junto a Duels porque la firma de prueba anterior era temporal. Cada instalación tiene progreso independiente.
+- Nuevo lobby panorámico, cinco retratos grandes con gestos, selector con el traje en movimiento y conversaciones de entrada. Cada ganadora tiene una frase de victoria.
+- 240 cuadros nuevos de guardia, caminata y ataques A y C para los diez atuendos. Estelas, chispas y destellos distinguen golpes, bloqueos y guardias precisas.
+- La palanca conserva los toques breves y estabiliza las diagonales. Ajusta la zona muerta en Controles. Un botón mantenido ya no convierte un golpe posterior en una combinación accidental.
+- Pulsa atrás en los cuatro pasos previos al impacto para una guardia precisa. Ganas 15 de energía, conservas la barra de guardia y puedes actuar antes. Cubre abajo los barridos.
+- La CPU puede castigar una recuperación y responder a saltos. El fondo y los retratos se preparan una vez por escena o tamaño. Gráficos ligeros sigue disponible en Ajustes.
 
-### Prueba a Ladyfuyu
-
-- En Práctica, salta y haz ↓ ← + C para atacar en picada. Si fallas, quedas expuesta durante el aterrizaje. Con ↓ → + C lanzas un abanico diagonal. ↓ → + A mantiene la picada rápida. Invierte izquierda y derecha al mirar hacia la izquierda.
-- En tierra, ↓ → + A lanza un abanico. ↓ → ↓ → + A enlaza cinco golpes. Activa B+C y usa ↓ → ↓ → + A+C para la versión de ocho. Con vida crítica, MAX y una barra adicional, D, B, C, C, ↑ ejecuta el oculto.
-
-### Cambios
-
-- Simulación de combate en C++ nativo para las cinco peleadoras. Presentación, entradas y sonido en WebView. Se ajustaron los tiempos y el impacto de los golpes.
-- 64 dibujos adicionales de Ladyfuyu entre sus dos trajes, pétalos y arcos de abanico. Retratos animados en la selección, nueva presentación del lobby y pelo corto de Wizz.
-- Ajustes de calidad Alta y Ligera. Práctica muestra el rendimiento y las últimas entradas. Emparejamiento simulado contra CPU.
+La APK de prueba del PR se instala por separado con su propio progreso. La publicación de Bloom usa el identificador habitual. Conserva tu instalación si Android indica que la firma es incompatible.

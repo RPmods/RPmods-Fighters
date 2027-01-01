@@ -108,7 +108,12 @@ test('escape de guardia consume una barra y el contraataque castiga la preparaci
  const f=close();advance(f,6,{A:true},{block:true});let q=f.p[1];q.power=100;advance(f,8,{}, {A:true,B:true});assert.ok(q.roll);assert.equal(q.power,0);
  const g=close();advance(g,6,{A:true},{D:true});assert.equal(g.p[1].hp,952)
 });
-test('archivos de voz, 544 cuadros y recursos de Duels',()=>{
+test('archivos de voz, 544 cuadros de Duels, 240 de Bloom y retratos',()=>{
+ for(const kind of ['hero','idle','walk','strike'])for(let i=0;i<5;i++){
+  const file=fs.readFileSync('game/'+kind+i+'.webp');
+  assert.equal(file.toString('ascii',8,12),'WEBP');
+  assert.ok(file.length>60000)
+ }
  const rects=JSON.parse(fs.readFileSync('game/rects.js','utf8').match(/\{[\s\S]*\}/)[0]);
  const sheets=[...Array.from({length:30},(_,i)=>i>=15?'c'+(i-15):'a'+i),'lv1','lv2','cr1','cr2'];
  for(const key of sheets){
@@ -170,5 +175,44 @@ test('Ladyfuyu en salto · picada fuerte y abanico oblicuo en ambas orientacione
   if(dive)assert.ok(p.vy<0);
   else assert.ok(f.shots[0].dy<0&&f.shots[0].y>150);
   advance(f,68);assert.equal(p.y,0);assert.equal(q.hp,dive?868:924)
+ }
+});
+
+test('guardia precisa premia el último instante, conserva la guardia y reduce el bloqueo',()=>{
+ for(const delay of [0,5,6,8,9]){
+  const f=close(0,126);
+  advance(f,delay,{S:true},{});
+  advance(f,10-delay,{S:true},{x:1});
+  const q=f.p[1],precise=delay>=6;
+  assert.equal(f.events.at(-1).type,precise?'perfect':'guard');
+  assert.equal(q.hp,precise?1000:987);
+  assert.equal(q.guard,precise?10:14);
+  assert.equal(q.guardGauge,precise?100:73);
+  assert.equal(q.power,precise?15:5)
+ }
+});
+test('la guardia precisa también requiere la altura correcta y no evita agarres',()=>{
+ const f=close(0,128);
+ advance(f,moves.lowD.start-1,{D:true,down:true});
+ f.step({D:true,down:true},{x:1});
+ assert.equal(f.events.at(-1).type,'strike');
+ const g=close(0,96);
+ advance(g,moves.grab.start-1,{C:true,x:1});
+ g.step({C:true,x:1},{x:1});
+ assert.equal(g.events.at(-1).type,'strike')
+});
+test('un botón mantenido no transforma un golpe posterior en una combinación',()=>{
+ const f=close(0,440);
+ advance(f,30,{A:true});f.step({A:true,B:true},{});
+ assert.equal(f.p[0].key,'B');assert.equal(f.p[0].roll,0);
+ const g=close(0,410);advance(g,2,{A:true});g.step({A:true,B:true},{});
+ assert.ok(g.p[0].roll);
+});
+test('un cuarto de círculo admite soltar antes del botón y caduca tras la ventana',()=>{
+ for(const delay of [1,9,11,12,17]){
+  const f=close();
+  f.step({path:[2,3,6,5]},{});
+  advance(f,delay-1);f.step({A:true},{});
+  assert.equal(f.p[0].key,delay<=11?'wS':'A')
  }
 });

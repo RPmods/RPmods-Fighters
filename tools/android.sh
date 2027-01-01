@@ -31,10 +31,19 @@ done
 # Archive references used in older releases stay in Git, outside the APK.
 mkdir -p "$TMP/assets"
 for entry in game/*; do
-    case "$entry" in game/duo.webp|game/twins.webp|game/fuyu.webp|game/splash.webp) continue ;; esac
+    case "$entry" in game/stance*.webp|game/duo.webp|game/twins.webp|game/fuyu.webp|game/splash.webp) continue ;; esac
     cp -R "$entry" "$TMP/assets/"
 done
-"$TOOLS/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A "$TMP/assets" -0 mp4 -0 ogg -o "$TMP/game.apk" "$TMP/res.zip"
+MANIFEST=android/AndroidManifest.xml
+# PRs use a disposable signing key. Keep the installed game's save sandbox intact.
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request || "${PREVIEW:-}" == 1 ]]; then
+    OUT="RPmods-Fighters-$VERSION-preview.apk"
+    sed -e 's/package="games.rpmods.fighters.bloom"/package="games.rpmods.fighters.bloom.preview"/' \
+        -e 's/android:label="RPmods Fighters Bloom"/android:label="RPmods Fighters Prueba"/' \
+        "$MANIFEST" > "$TMP/AndroidManifest.xml"
+    MANIFEST="$TMP/AndroidManifest.xml"
+fi
+"$TOOLS/aapt2" link -I "$JAR" --manifest "$MANIFEST" -A "$TMP/assets" -0 mp4 -0 ogg -o "$TMP/game.apk" "$TMP/res.zip"
 javac -source 8 -target 8 -cp "$JAR" -d "$TMP/obj" android/src/MainActivity.java
 "$TOOLS/d8" --min-api 26 --lib "$JAR" --output "$TMP/dex" "$TMP/obj/games/rpmods/fighters"/MainActivity*.class
 (cd "$TMP/dex" && zip -0q "$TMP/game.apk" classes.dex)
