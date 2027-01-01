@@ -1,43 +1,66 @@
 name: Prueba en Android 13
 on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/smoke.yml']
   workflow_run:
     workflows: [Android]
     types: [completed]
     branches: [main]
 permissions:
-  actions: read
   contents: read
 jobs:
   launch:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: RPmods-Fighters-Android
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          path: apk
-      - name: Instalar paquete y recorrer menú, selección y combate
+          persist-credentials: false
+      - name: Comprobar el paquete publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk capture
+          gh release download "v$(cat VERSION)" -D apk
+          (cd apk && sha256sum -c SHA256SUMS)
+      - name: Preparar emulador Android
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          mkdir -p capture
-          if ! command -v setfacl || ! command -v convert; then
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH"
+          if ! command -v convert; then
             sudo apt-get update -qq
-            sudo apt-get install -y acl imagemagick
+            sudo apt-get install -y imagemagick
           fi
-          (cd apk && sha256sum -c SHA256SUMS)
-          sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > /tmp/sdk-log
-          echo no | avdmanager create avd --name rp_test --package "system-images;android-33;google_apis;x86_64" --device pixel_4
           if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
-            sudo setfacl -m "u:$USER:rw" /dev/kvm
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
           fi
-          emulator -avd rp_test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator-log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 140 adb wait-for-device
+          sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > /tmp/sdk-log
+          echo no | avdmanager create avd --force --name rp_test --package "system-images;android-33;google_apis;x86_64" --device pixel_4
+          emulator -list-avds
+          emulator -accel-check || true
+      - name: Instalar y comprobar menú, selección, escenario y combate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          adb start-server
+          start_emulator() {
+            emulator -avd rp_test -no-window -no-snapshot -no-audio -no-boot-anim -gpu "$1" -camera-back none -camera-front none -no-metrics -memory 2048 > /tmp/emulator-log 2>&1 &
+            pid=$!
+            sleep 5
+            if ! kill -0 "$pid"; then
+              tail -n 45 /tmp/emulator-log
+              return 1
+            fi
+          }
+          start_emulator swiftshader || start_emulator auto
+          trap 'tail -n 40 /tmp/emulator-log; adb emu kill || true' EXIT
+          timeout 95 adb wait-for-device
           timeout 230 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb shell wm size 720x1280
