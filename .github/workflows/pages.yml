@@ -1,0 +1,73 @@
+name: Web · GitHub Pages
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - 'web/**'
+      - 'tools/web.cjs'
+      - 'tests/web.cjs'
+      - 'android/res/drawable-nodpi/icon.png'
+      - 'VERSION'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Preparar el juego para Pages
+        run: node tools/web.cjs
+      - name: Probar el sitio en Chrome con teclado y pantalla táctil
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          CHROME_BIN="$(command -v google-chrome)" node tests/web.cjs
+      - name: Capturas para revisar el port
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Revision-web
+          path: build/web/*.jpg
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Descargar versión de prueba
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RPmods-Fighters-Web
+          path: dist/web/
+          if-no-files-found: error
+      - name: Empaquetar el sitio
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/web
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publicar RPmods Fighters
+        id: publish
+        uses: actions/deploy-pages@v4

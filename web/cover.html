@@ -1,0 +1,39 @@
+<section id="cover" aria-label="Inicio">
+  <div class="topline">
+    <span class="edition">BLOOM &nbsp; / &nbsp; WEB &nbsp; v@VERSION@</span>
+    <nav aria-label="Opciones">
+      <button id="guide" type="button" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg>
+        Controles
+      </button>
+      <button id="expand" type="button" aria-label="Pantalla completa" title="Pantalla completa (F)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="launch">
+    <h1><span>RPmods</span>FIGHTERS</h1>
+    <div class="bloom">BLOOM</div>
+    <button id="begin" disabled type="button"><span>CARGANDO</span></button>
+    <p role="status" id="launchStatus">Preparando el juego…</p>
+    <noscript>Activa JavaScript para jugar.</noscript>
+  </div>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">CONTROLES</h2>
+    <p>Elige opciones con el mouse o toca la pantalla. En móvil, juega en horizontal con la palanca y los botones.</p>
+    <dl>
+      <dt>Flechas o WASD</dt><dd>Moverse, saltar y agacharse</dd>
+      <dt>J / K</dt><dd>Puño y patada rápidos</dd>
+      <dt>U / I</dt><dd>Puño y patada fuertes</dd>
+      <dt>Espacio / M</dt><dd>Esquiva y modo MAX</dd>
+      <dt>L / N</dt><dd>A+C y derribo</dd>
+      <dt>P o Esc</dt><dd>Pausa</dd>
+      <dt>F / H</dt><dd>Pantalla completa y mando táctil</dd>
+    </dl>
+    <form method="dialog"><button>VOLVER</button></form>
+  </dialog>
+</section>
+<div id="rotate" hidden role="status">
+  <svg aria-hidden="true" viewBox="0 0 42 42"><path d="M7 19A15 15 0 0 1 26 5l-4-4m4 4-5 4M35 23a15 15 0 0 1-19 14l4 4m-4-4 5-4"/><rect x="8" y="13" width="26" height="16" rx="3"/><path d="M30 19v4"/></svg>
+  Gira el dispositivo para jugar en horizontal
+</div>
