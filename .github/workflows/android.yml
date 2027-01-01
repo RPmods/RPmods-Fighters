@@ -1,5 +1,7 @@
 name: Android
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths: ['VERSION']
@@ -20,6 +22,7 @@ jobs:
           java-version: '17'
       - name: Comprobar motor y recursos
         run: |
+          node --check game/controls.js
           node --check game/app.js
           node --check game/battle.js
           node --test tests/engine.test.js
@@ -34,8 +37,8 @@ jobs:
           fi
       - name: Compilar y verificar la APK
         env:
-          SIGN_STORE_B64: ${{ secrets.SIGN_STORE_B64 }}
-          SIGN_PASS: ${{ secrets.SIGN_PASS }}
+          SIGN_STORE_B64: ${{ github.ref == 'refs/heads/main' && secrets.SIGN_STORE_B64 || '' }}
+          SIGN_PASS: ${{ github.ref == 'refs/heads/main' && secrets.SIGN_PASS || '' }}
         run: bash tools/android.sh
       - uses: actions/upload-artifact@v4
         with:

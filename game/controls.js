@@ -1,0 +1,183 @@
+'use strict';
+// The arena stays 1280 × 720. Expand the artwork, HUD and touch plane
+// into any extra space, with the same projection for drawing and hit tests.
+let bleedX=0,bleedY=0,sideInset=0,zoom=1;
+function resizeGame(){
+ const b=canvas.getBoundingClientRect(),w=b.width||W,h=b.height||H;
+ const inset=Math.max(...(window.safeSides||[0]));
+ const scale=Math.min((w-inset*2)/W,h/H);
+ if(scale<=0)return;
+ sideInset=inset/scale;
+ bleedX=Math.max(0,(w/scale-W)/2);bleedY=Math.max(0,(h/scale-H)/2);
+ zoom=Math.min(1.42,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
+ canvas.width=Math.round(w*zoom/scale);canvas.height=Math.round(h*zoom/scale);
+ ctx.setTransform(zoom,0,0,zoom,canvas.width/2-640*zoom,canvas.height/2-360*zoom);
+ resetKeys()
+}
+function getXY(e){
+ const b=canvas.getBoundingClientRect();
+ return [640+((e.clientX-b.left)/b.width-.5)*canvas.width/zoom,
+         360+((e.clientY-b.top)/b.height-.5)*canvas.height/zoom]
+}
+function full(color){box(-bleedX-2,-bleedY-2,W+2*bleedX+4,H+2*bleedY+4,color)}
+function scenery(im,shift=0){
+ const scale=Math.max((W+2*bleedX+40)/im.width,(H+2*bleedY+28)/im.height);
+ // Keep the ground aligned with feet on tall and ultrawide devices.
+ const w=im.width*scale,h=im.height*scale;
+ ctx.drawImage(im,640-w/2+shift,clamp(586-h*.814,H+bleedY+10-h,-bleedY-10),w,h)
+}
+const bindings={
+ A:'Puño rápido',B:'Patada rápida',C:'Puño fuerte',D:'Patada fuerte',
+ AB:'Esquiva',BC:'Modo MAX',CD:'Derribo',AC:'Especial',BD:'Secundaria',AD:'Súper',
+ S:'Especial',R:'Secundaria',U:'Súper',H:'Oculto de Ladyfuyu'
+};
+const defaultPad=[
+ ['joy',149,553,113],['A',1036,633,50],['B',1150,611,50],['C',996,523,49],['D',1109,501,49],
+ ['S',1213,493,44],['R',1200,388,45],['U',1083,389,45],['AB',923,638,44],
+ ['BC',963,402,44],['CD',880,515,44]
+];
+const keyMap={KeyJ:'A',KeyK:'B',KeyU:'C',KeyI:'D',KeyL:'S',KeyO:'R',KeyP:'U',KeyH:'H',Space:'AB',KeyM:'BC',KeyN:'CD',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'up',KeyA:'left',KeyD:'right',KeyS:'down',KeyW:'up'};
+let touches=new Map(),keys={},taps={},draft,chosen=0,picker=false,editFrom='settings',drag=null;
+function resetKeys(){keys={};touches.clear();taps={};drag=null}
+function pause(){if(mode==='fight')go('pause');else if(mode==='pause')go('fight')}
+function padItem(index,editing=false){
+ const [name,x,y,r]=defaultPad[index],v=(editing?draft:profile.pad)?.[index]||{};
+ const dx=Math.max(0,bleedX-sideInset-8),dy=Math.max(0,bleedY-8);
+ const radius=clamp(v.r||r,r*.65,r*1.55);
+ const k=index&&Object.hasOwnProperty.call(bindings,v.k)?v.k:name;
+ return {index,k,r:radius,opacity:v.opacity??.76,
+   x:clamp((v.x??x)+(x<640?-dx:dx),radius+7-dx,W+dx-radius-7),
+   y:clamp((v.y??y)+dy,194+radius,H+dy-radius-7)}
+}
+function closestButton(x,y,edit){
+ let nearest=null,dist=edit?1.05:1.19;
+ for(let i=0;i<defaultPad.length;i++){
+  const b=padItem(i,edit),d=Math.hypot(b.x-x,b.y-y)/b.r;
+  if(d<dist){dist=d;nearest=b}
+ }
+ return nearest
+}
+function stick(t,x,y){
+ const b=padItem(0),dx=x-b.x,dy=y-b.y,r=Math.max(Math.hypot(dx,dy),b.r*.67);
+ t.x=dx/r;t.y=dy/r
+}
+function put(v,k){
+ if(k.length===2){v[k[0]]=true;v[k[1]]=true}
+ else v[k]=true
+}
+function input(clear=false){
+ const v={...taps};if(clear)taps={};
+ for(const k of Object.values(keys))put(v,k);
+ for(const t of touches.values()){
+  if(t.k==='joy'){
+   if(Math.abs(t.x)>.31)v[t.x<0?'left':'right']=true;
+   if(Math.abs(t.y)>.43)v[t.y<0?'up':'down']=true;
+  }else put(v,t.k)
+ }
+ v.x=(v.right?1:0)-(v.left?1:0);return v
+}
+canvas.onpointerdown=e=>{
+ e.preventDefault();unlock();const [x,y]=getXY(e);
+ if(mode==='intro'){done();return}
+ for(let i=zones.length-1;i>=0;i--){const z=zones[i];if(x>=z.x&&y>=z.y&&x<=z.x+z.w&&y<=z.y+z.h){sound();z.fn();return}}
+ const edit=mode==='editor';
+ if(mode!=='fight'&&(!edit||picker||drag))return;
+ const b=closestButton(x,y,edit);if(!b)return;
+ canvas.setPointerCapture(e.pointerId);
+ if(edit){
+  chosen=b.index;drag={pointer:e.pointerId,dx:b.x-x,dy:b.y-y};return
+ }
+ const t={k:b.k,index:b.index};
+ if(t.k==='joy'){stick(t,x,y);if(t.y<-.43)taps.up=true}
+ else put(taps,t.k);
+ touches.set(e.pointerId,t)
+};
+canvas.onpointermove=e=>{
+ const [x,y]=getXY(e);
+ if(drag?.pointer===e.pointerId){
+  const dir=defaultPad[chosen][1]<640?-1:1;
+  draft[chosen].x=x+drag.dx-dir*Math.max(0,bleedX-sideInset-8);
+  draft[chosen].y=y+drag.dy-Math.max(0,bleedY-8);
+  return
+ }
+ const t=touches.get(e.pointerId);if(t?.k==='joy'){const old=t.y;stick(t,x,y);if(t.y<-.43&&old>=-.43)taps.up=true}
+};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+ touches.delete(e.pointerId);if(drag?.pointer===e.pointerId)drag=null
+};
+window.onkeydown=e=>{
+ if(e.repeat)return;unlock();if(mode==='intro'){done();return}
+ if(e.code==='Escape'){if(mode==='editor'){if(picker)picker=false;else go(editFrom)}else pause();return}
+ if(mode==='dialog'&&e.code==='Enter'){go('ready');return}
+ const k=keyMap[e.code];if(k&&mode==='fight'){e.preventDefault();keys[e.code]=k;put(taps,k)}
+};
+window.onkeyup=e=>delete keys[e.code];
+function suspend(){if(mode==='fight')go('pause');resetKeys();music.pause();stopVoice();if(mode==='intro')video.pause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else{syncAudio();if(mode==='intro')video.play().catch(done)}});
+window.onblur=suspend;window.onfocus=()=>{syncAudio();if(mode==='intro')video.play().catch(done)};
+window.addEventListener?.('resize',resizeGame);resizeGame();
+function drawPad(edit=false){
+ const z=input(),joy=[...touches.values()].find(t=>t.k==='joy');
+ defaultPad.forEach((_,i)=>{
+  const {x,y,r,k,opacity}=padItem(i,edit),sel=edit?chosen===i:k.split('').every(c=>z[c]);
+  ctx.save();alpha(opacity);
+  if(!i){
+   circle(x,y,r,'#12162e95',sel?gold:'#f2f2ffab',sel?4:2);circle(x,y,r*.64,null,soft,2);
+   for(let j=0;j<8;j++){
+    ctx.save();ctx.translate(x,y);ctx.rotate(j*TAU/8);
+    poly([-r*.093,-r*.75,0,-r*.88,r*.093,-r*.75],j%2?soft:white);ctx.restore()
+   }
+   circle(x+(joy?joy.x:z.x)*r*.55,y+(joy?joy.y:z.up?-1:z.down?1:0)*r*.55,r*.42,'#8493bdbb',white,3)
+  }else{
+   const player=edit?null:duel.p[0],lit=player&&(k==='H'?hiddenReady(player):(k==='U'||k==='BC')&&player.power>=100);
+   const c=sel&&edit?gold:lit?gold:k.length===2?'#94e7ff':('SRU'.includes(k)?roster[selection[0]].light:white);
+   if(lit)halo(x,y,r*1.55,'#ffa62c');
+   circle(x,y,r,sel?c:'#0e1331d4',c,sel?4:2);circle(x,y,r-5,null,soft);
+   title(k==='H'?'MAX 2':k.split('').join('+'),x,y-2,r*(k.length===2||k==='H'?.55:.86),sel?ink:c,'center',r*1.62)
+  }
+  ctx.restore()
+ })
+}
+function controls(){
+ drawPad();
+ button(592,106,96,53,'',pause);box(629,120,7,24,white);box(644,120,7,24,white);
+ if(hiddenReady(duel.p[0])){
+  button(367,134,185,56,'MAX 2',()=>{taps.H=true},true)
+ }
+}
+function openEditor(){
+ editFrom=mode;picker=false;chosen=0;
+ draft=defaultPad.map((_,i)=>({...profile.pad?.[i]}));go('editor')
+}
+function editor(){
+ bg(stage,.42);full('#060b2545');
+ for(let x=0;x<W;x+=50)line(x,190,x,720+bleedY,'#ffffff12');
+ for(let y=190;y<H+bleedY;y+=50)line(-bleedX,y,W+bleedX,y,'#ffffff12');
+ box(-bleedX,-bleedY,W+bleedX*2,185+bleedY,'#090e25eb');
+ const b=padItem(chosen,true),v=draft[chosen],base=defaultPad[chosen][3];
+ back(()=>go(editFrom));title('CONTROLES',135,52,40);
+ label('Arrastra la palanca o un botón para moverlo.',362,54,20,pale);
+ button(842,24,180,58,'RESTABLECER',()=>{draft=defaultPad.map(()=>({}));chosen=0});
+ button(1042,24,184,58,'GUARDAR',()=>{profile.pad=draft;save();go(editFrom)},true);
+ title(chosen?bindings[b.k]:'Palanca',45,136,34,gold,'left',183);
+ function adjust(x,txt,fn){
+  button(x,109,65,57,'−',()=>fn(-1));label(txt,x+157,136,19,white,'center');
+  button(x+246,109,65,57,'+',()=>fn(1))
+ }
+ adjust(240,'Tamaño  '+Math.round(b.r/base*100)+' %',d=>v.r=clamp(b.r+base*.1,base*.65,base*1.55));
+ adjust(575,'Opacidad  '+Math.round(b.opacity*100)+' %',d=>v.opacity=clamp(b.opacity+d*.1,.26,1));
+ if(chosen)button(914,109,311,57,'ASIGNAR   /   '+b.k.split('').join('+'),()=>picker=true);
+ else label('Toca un botón para asignarlo',1068,138,18,pale,'center');
+ drawPad(true);
+ if(picker){
+  zones=[];full('#05081bf4');pageHeader('ASIGNAR BOTÓN',()=>picker=false);
+  label('Un toque envía la combinación completa.',1210,52,21,pale,'right');
+  Object.entries(bindings).forEach(([k,s],i)=>{
+   const x=64+i%4*292,y=142+Math.floor(i/4)*128;
+   slash(x,y,274,110,b.k===k?'#5b3d48':'#19203c',b.k===k?gold:soft);
+   title(k.split('').join('+'),x+137,y+34,39,gold,'center');label(s,x+137,y+80,21,white,'center');
+   area(x,y,274,110,()=>{v.k=k;picker=false})
+  });
+  button(658,546,540,74,'CANCELAR',()=>picker=false)
+ }
+}
