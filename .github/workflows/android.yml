@@ -24,6 +24,7 @@ jobs:
         run: |
           node --check game/controls.js
           node --check game/app.js
+          node --check game/art.js
           node --check game/battle.js
           node --test tests/engine.test.js
           bash tools/native-test.sh
@@ -49,6 +50,12 @@ jobs:
           name: RPmods-Fighters-Android
           path: dist/*
           if-no-files-found: error
+  preview:
+    if: github.event_name == 'pull_request'
+    needs: build
+    uses: ./.github/workflows/smoke.yml
+    with:
+      preview: true
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

@@ -1,5 +1,10 @@
 name: Prueba en Android 13
 on:
+  workflow_call:
+    inputs:
+      preview:
+        type: boolean
+        default: false
   workflow_dispatch:
   workflow_run:
     workflows: [Android]
@@ -12,16 +17,27 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      APP_ID: ${{ inputs.preview && 'games.rpmods.fighters.bloom.preview' || 'games.rpmods.fighters.bloom' }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: inputs.preview
+        with:
+          name: RPmods-Fighters-Android
+          path: apk
       - name: Comprobar el paquete publicado
+        if: ${{ !inputs.preview }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p apk capture
           gh release download "v$(cat VERSION)" -D apk
+      - name: Verificar integridad
+        run: |
+          mkdir -p capture
           (cd apk && sha256sum -c SHA256SUMS)
       - name: Preparar emulador Android
         shell: bash
@@ -70,9 +86,9 @@ jobs:
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb install apk/*.apk
           adb logcat -c
-          adb shell am start -W -n games.rpmods.fighters.bloom/games.rpmods.fighters.MainActivity
+          adb shell am start -W -n "$APP_ID/games.rpmods.fighters.MainActivity"
           capture_frame() {
-            adb shell pidof games.rpmods.fighters.bloom
+            adb shell pidof "$APP_ID"
             adb exec-out screencap -p > "capture/$1.png"
           }
           sleep 4

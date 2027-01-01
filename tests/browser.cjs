@@ -74,6 +74,16 @@ const assert=require('node:assert/strict');
   await send('touchEnd');
   await page.waitForFunction(()=>!touches.size&&duel.p[1].hp===902);
   await tap(818,151);await page.waitForFunction(()=>duel.p[1].hp===1000);
+  // A complete flick between simulation steps must keep the diagonal exactly once.
+  await page.evaluate(()=>{
+   const joy=padItem(0),x=joy.x+160+73,y=joy.y-72;
+   const event={pointerId:23,clientX:x,clientY:y,cancelable:true,bubbles:true};
+   // Apply the same quick release to the captured pad without a timing race.
+   const finger={k:'joy',index:0};
+   stick(finger,...getXY(event));touches.set(23,finger);finishPointer(event,false);
+   const a=input(true),b=input(true);
+   if(!a.up||a.x!==1||b.x||b.up)throw Error('Se perdió la diagonal o quedó pulsada')
+  });
   const max=await item(8);await tap(max.x,max.y);
   await page.waitForFunction(()=>hiddenReady(duel.p[0]));
   await page.evaluate(()=>{
@@ -86,7 +96,7 @@ const assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>profile.coins),before);
   await page.evaluate(()=>{practice=true;selection=[4,3];stage=3;go('load')});
   await state('fight');
-  assert.ok(await page.evaluate(()=>img.a14&&img.a11&&!img.a6));
+  assert.ok(await page.evaluate(()=>img.a14&&img.a11&&img.walk3&&img.strike4&&!img.a6&&!img.strike2));
   await page.evaluate(()=>{selection=[2,4];stage=0;go('load')});
   await state('fight');
   assert.ok(await page.evaluate(()=>img.cr1&&img.cr2&&img.a14&&!img.a11));

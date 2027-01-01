@@ -6,12 +6,12 @@ canvas.getBoundingClientRect=()=>({left:0,top:0,width:1280,height:720});canvas.s
 GlobalFonts.registerFromPath('game/title.ttf','display');GlobalFonts.registerFromPath('game/label.ttf','label');
 const media={play:async()=>{},pause(){},paused:true};
 let storage={},raf;
-const env=vm.createContext({console,document:{querySelector:(s)=>s==='canvas'?canvas:media,getElementById:()=>({}),addEventListener:()=>{}},window:{},Audio:function(){return media},requestAnimationFrame:f=>raf=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v}});
+const env=vm.createContext({console,document:{createElement:()=>createCanvas(1,1),querySelector:(s)=>s==='canvas'?canvas:media,getElementById:()=>({}),addEventListener:()=>{}},window:{},Audio:function(){return media},requestAnimationFrame:f=>raf=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v}});
 function run(js){return vm.runInContext(js,env)}
-for(const f of ['engine','rects','app','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
+for(const f of ['engine','rects','app','art','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
 fs.mkdirSync('build/screens',{recursive:true});
 async function main(){
- for(const k of ['fitting','stance0','stance1','stance2','stance3','stance4','frost','rift','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
+ for(const k of ['fitting','atrium',...run('portraits'),...run('stances'),...run('roster.flatMap((_,i)=>["walk"+i,"strike"+i])'),'frost','rift','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
  const snap=(name,js='')=>{
   run(js+';frame(last+17)');fs.writeFileSync('build/screens/'+name+'.jpg',canvas.toBuffer('image/jpeg',94))
  };
@@ -29,7 +29,7 @@ async function main(){
  run('frame(last+20)');assert.equal(run('duel.p[0].key'),'A');
  canvas.onpointerup({pointerId:2});canvas.onpointerup({pointerId:3});tap(635,124);check('pause');snap('pause');tap(510,403);snap('guide');
  run('go("fight");stage=0;selection=[0,1];duel=new Fight(0,1);duel.p[0].x=1290;duel.p[1].x=1443;duel.p[0].power=150;duel.step({S:true},{});for(let i=0;i<10;i++){duel.step({},{});duel.events.forEach(burst)}');
- snap('strike');run("duel.score[0]=2;duel.winner=0;go('ko');elapsed=3;frame(last+17)");check('result');snap('result');
+ snap('strike');run("duel.score[0]=2;duel.winner=0;go('ko');elapsed=3;frame(last+17)");check('result');snap('result','elapsed=2.95');
  tap(800,630);check('lobby');run('frame(last+17)');tap(110,336);check('gacha');snap('gacha');
  tap(194,623);check('reveal');snap('prize','elapsed=2.7');assert.equal(run('profile.coins'),300);
  snap('vestidor','go("closet");model=0');snap('misiones','go("quests")');
@@ -61,6 +61,29 @@ async function main(){
  `);
  const coins=run('profile.coins');tap(1010,195);tap(1010,195);
  assert.equal(run('profile.coins'),coins+100);
+ // Complete gestures between ticks, cancellation, and radial hysteresis.
+ run('go("fight");profile.pad=[];selection=[0,1];resetTraining()');
+ const up=(id,x,y)=>canvas.onpointerup({pointerId:id,clientX:x,clientY:y});
+ const move=(id,x,y,points=[])=>canvas.onpointermove({pointerId:id,clientX:x,clientY:y,getCoalescedEvents:()=>points.map(([clientX,clientY])=>({clientX,clientY}))});
+ tap(232,478,1);up(1,232,478);run('duel.step(input(true),{})');
+ assert.ok(run('duel.p[0].drift>0&&duel.p[0].vy>0'));assert.equal(run('input(true).x'),0);
+ run('resetTraining()');tap(159,641);move(1,251,548,[[160,633],[225,610]]);
+ up(1,251,548);tap(1016,626,2);up(2,1016,626);
+ run('duel.step(input(true),{})');assert.equal(run('duel.p[0].key'),'wS');
+ run('resetKeys()');tap(159,548);move(1,180,548);assert.equal(run('input(true).x'),1);
+ move(1,174,548);assert.equal(run('input(true).x'),1);
+ move(1,168,548);assert.equal(run('input(true).x'),0);
+ move(1,229,478);canvas.onpointercancel({pointerId:1});
+ assert.ok(run('!input().x&&!input().up&&!input().path.length'));
+ for(let i=0;i<5;i++)for(let alt of [0,1]){
+  run('selection=['+i+','+i+'];resetTraining();profile.worn['+i+']='+alt);
+  run('for(let k=0;k<8;k++)for(const kind of ["idle","walk","strike"])stance(selection[0],'+alt+',500,590,1,1,k,kind)');
+  run('duel.winner=1;go("result");elapsed=2.91;frame(last+16)');
+  assert.ok(run('victories[selection[1]].length>20'))
+ }
+ snap('defeat','elapsed=3;duel.score=[1,2];opponent="Ren";reward=50');
+ canvas.getBoundingClientRect=()=>({left:0,top:0,width:1600,height:720});
+ snap('wide','resizeGame();go("lobby");profile.hero=3;heroAge=2');
  console.log('All screens and multitouch checks passed')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

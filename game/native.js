@@ -2,10 +2,10 @@
 // One synchronous call per simulation tick, independent of refresh rate.
 // The browser uses the JS reference implementation without an Android VM.
 const schema = {
- integers:'id facing hp power t stun guard fall roll run duck block max hop chill contacts chain downTime wakeup land recoil combo walk hit ghost jump inv recovery nextHit rollDir'.split(' '),
+ integers:'id facing hp power t stun guard fall roll run duck block max hop chill contacts chain downTime wakeup land recoil combo walk hit ghost jump inv recovery nextHit rollDir guardAt'.split(' '),
  fixed:'x y vx vy trail drift guardGauge targetX'.split(' '),
  actions:'none max roll'.split(' '),
- events:'swing jump roll escape max super cast land break guard strike'.split(' ')
+ events:'swing jump roll escape max super cast land break guard strike perfect'.split(' ')
 };
 if(typeof module!=='undefined')module.exports=schema;
 function connectSimulation(bridge,moves){
@@ -26,7 +26,7 @@ function connectSimulation(bridge,moves){
   for(const s of f.shots)args.push(s.owner===f.p[0]?0:1,s.code,fixed(s.x),fixed(s.y),fixed(s.speed),fixed(s.dy));
   const r=bridge.tick(args.join(',')).split(',').map(Number);
   let n=0;
-  if(r[n++]!==401)throw Error('Estado nativo no válido');
+  if(r[n++]!==501)throw Error('Estado nativo no válido');
   f.freeze=r[n++];
   for(const p of f.p){
    const old=p.facing;
