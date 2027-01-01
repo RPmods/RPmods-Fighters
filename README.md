@@ -2,21 +2,21 @@
 
 [Descargas de Android](https://github.com/RPmods/RPmods-Fighters/releases) · [Pruebas de compilación](https://github.com/RPmods/RPmods-Fighters/actions/workflows/android.yml)
 
-Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. Bloom usa `games.rpmods.fighters.bloom` para instalarse junto a Duels 0.3.0, que tenía firma temporal. Cada aplicación conserva datos independientes.
+Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. La edición con firma temporal se instala por separado, sin cambiar los datos de otras versiones. Cada aplicación conserva datos independientes.
 
-![Ladyfuyu frente a Wizz](docs/seleccion.jpg)
+![Gizz frente a Wizz](docs/seleccion.jpg)
 
 **Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Elige a ambas peleadoras y uno de los cuatro escenarios. Gana quien se lleve dos rondas de 60 segundos. Ajustes permite cambiar la dificultad o silenciar la narradora japonesa por separado.
 
 **Práctica** muestra tus últimos comandos, recupera energía y restaura la vida de la rival al terminar el combo. Ladyfuyu empieza en vida crítica para probar su técnica oculta. No se entregan monedas ni victorias.
 
-## Bloom 0.6.0
+## Bloom 0.6.1
 
-![Vestíbulo de Ladyfuyu](docs/lobby.jpg)
+![Vestíbulo de Gizz](docs/lobby.jpg)
 
 La simulación de Android funciona en C++17 y avanza en pasos de 1/60 s. El contador de práctica distingue los FPS de presentación y los milisegundos por paso, incluyendo la llamada a JNI. En Ajustes, Gráficos permite reducir partículas y la resolución interna sin cambiar los tiempos de los ataques. El navegador usa la simulación JavaScript de referencia.
 
-Las cinco peleadoras y sus trajes alternativos estrenan ilustraciones articuladas. En la selección, espera unos segundos para ver la presentación de cada una. Al confirmar, ambas adoptan su pose de combate. En Práctica mantén atrás para ver el paso de retirada. El pie trasero inicia el movimiento y el delantero mantiene el apoyo hasta que cambia el peso. Los diálogos y los iconos conservan los retratos clásicos.
+Cada luchadora tiene un ritmo propio de retirada y una reacción distinta al impacto. Las dos manos de Gizz comparten el eje del bastón hasta que lo suelta para girarlo. La silueta conserva la escala al confirmar. En la selección, espera unos segundos para ver la presentación de cada una. Al confirmar, ambas adoptan su pose de combate. En Práctica mantén atrás para ver el paso de retirada. El pie trasero inicia el movimiento y el delantero mantiene el apoyo hasta que cambia el peso. Los diálogos y los iconos conservan los retratos clásicos.
 
 Las instrucciones de continuidad y pruebas están en [CONTINUAR.md](docs/CONTINUAR.md).
 
@@ -57,11 +57,11 @@ Invierte izquierda y derecha cuando mires a la izquierda. Se aceptan cuartos de 
 | Wizz con capa | Umbral rojo | Fisura | ↓← ↓→ + A |
 | Akira | Aguja polar | Muralla de hielo | ↓← ↓← ↓→ + A |
 
-En salto, Ladyfuyu puede utilizar tres técnicas.
+En salto, Ladyfuyu puede utilizar tres técnicas. Si empiezas la picada con ↓ + C tienes tres pasos de simulación para terminar el giro. El abanico oblicuo admite la misma anticipación.
 
 | Comando | Efecto |
 | --- | --- |
-| ↓ ← + C | Picada fuerte de 132 puntos base y derribo. Si falla, la recuperación al aterrizar dura diez pasos. |
+| ↙ + C o ↓ ← + C | Picada fuerte de 132 puntos base y derribo. Si falla, la recuperación al aterrizar dura diez pasos. |
 | ↓ → + C | Abanico oblicuo que recorre el escenario hasta chocar o llegar al suelo. |
 | ↓ → + A | Picada rápida de 116 puntos base. |
 
@@ -87,7 +87,7 @@ CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
 bash tools/android.sh
 ```
 
-Con PREVIEW=1 o al compilar un PR, la APK de prueba usa el paquete separado games.rpmods.fighters.bloom.preview060. Empieza con su propia partida y puede convivir con Bloom 0.5.0.
+Con PREVIEW=1 o al compilar un PR se usa games.rpmods.fighters.bloom.preview0_6_1. La publicación sin firma permanente usa games.rpmods.fighters.bloom.test0_6_1. Ambas pueden convivir con la instalación anterior y tienen partidas independientes.
 
 El APK y SHA256SUMS se escriben en dist. GitHub Actions comprueba las propuestas y publica una versión preliminar cuando cambia VERSION en main. Al preparar otra entrega, incrementa también versionCode y versionName en el manifiesto y actualiza las notas y la versión visible.
 

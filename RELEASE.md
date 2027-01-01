@@ -1,8 +1,10 @@
-# RPmods Fighters · Bloom 0.6.0
+# RPmods Fighters · Bloom 0.6.1
 
-- Las cinco peleadoras estrenan arte articulado para el traje base y el alternativo. El vestíbulo, la selección y el combate comparten estas ilustraciones.
-- Wizz prepara los puños, Gizz hace girar el bastón, Ladyfuyu abre los abanicos, Wizz con capa conjura y Akira saluda. Al confirmar, las dos rivales adoptan su pose final. Los ojos conservan el dibujo original durante toda la secuencia.
-- El paso de retirada empieza con el pie trasero. La rodilla se flexiona sobre el pie de apoyo y la guardia acompaña el cambio de dirección. Los golpes enlazan la preparación, el contacto y la recuperación.
-- La pantalla de carga prepara las piezas de combate según la calidad gráfica elegida. El paquete de Android deja fuera las hojas de animación antiguas.
+Entra en **Práctica**, elige a Gizz y mantén atrás para ver cómo recoge el pie y cambia el peso con el bastón entre las manos. Pulsa atrás dos veces para saltar. Prueba también a invertir la dirección y a retroceder hasta la esquina.
 
-La APK de prueba 0.6.0 se instala por separado y usa su propia partida. Conserva la instalación anterior para mantener tus datos.
+- Las cinco peleadoras tienen guardias, pasos de retirada, saltos hacia atrás y reacciones al golpe diferentes. Los dos trajes de cada una usan las mismas longitudes de brazos y piernas.
+- Las presentaciones interpolan los gestos de manera continua y mantienen la escala al confirmar. Los destellos siguen la joya del bastón, las manos o los abanicos. Si cae el ritmo de dibujo, se reducen los efectos secundarios.
+- En el aire, mirando a la derecha, Ladyfuyu ejecuta la plancha con **↙ + C** o **↓ ← + C**. Mirando a la izquierda invierte la dirección. También puedes pulsar C al iniciar el giro desde abajo, hasta tres pasos antes de completarlo.
+- La palanca distingue dos toques separados dentro de un mismo cuadro. La simulación de Android continúa en C++ a 60 pasos por segundo.
+
+Con la firma temporal, la APK lleva su propia partida y se instala junto a las anteriores. Conserva la instalación previa si quieres mantener sus datos.
