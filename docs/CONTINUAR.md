@@ -13,3 +13,7 @@ El motor en native/duel.cpp resuelve las cinco luchadoras, colisiones, inercia, 
 ## Hito Android
 
 Integrado el motor con JNI. Compilar con bash tools/android.sh en Linux x64 con JDK 17, plataforma y Build Tools 35, Android NDK 27 o posterior y Node. La verificación del emulador exige C++ tick OK en el registro durante un combate. Identificador de pruebas games.rpmods.fighters.bloom. No publicar hasta conectar las poses y el selector.
+
+## Hito del selector
+
+Los cinco personajes tienen un atlas stance de cuatro dibujos. Lobby, versus, carga, retratos y presentación usan el cabello corregido de Wizz y Gizz. La ficha de Ladyfuyu de RPmods Beat guía sus lazos, abanico y cabello. Se incluye calidad ligera. El vestidor comparte un único atlas de vista previa. El juego carga las hojas lv1 y lv2 para Ladyfuyu y cr1 y cr2 para su traje rojo. Siguiente paso, enlazar las nuevas poses de combate.

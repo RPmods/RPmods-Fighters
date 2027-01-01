@@ -11,13 +11,13 @@ function run(js){return vm.runInContext(js,env)}
 for(const f of ['engine','rects','app','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
 fs.mkdirSync('build/screens',{recursive:true});
 async function main(){
- for(const k of ['twins','frost','rift','duo','fuyu','splash','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
+ for(const k of ['fitting','stance0','stance1','stance2','stance3','stance4','frost','rift','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
  const snap=(name,js='')=>{
   run(js+';frame(last+17)');fs.writeFileSync('build/screens/'+name+'.jpg',canvas.toBuffer('image/jpeg',94))
  };
  const tap=(x,y,pointerId=1)=>canvas.onpointerdown({clientX:x,clientY:y,preventDefault(){},pointerId});
  const check=mode=>assert.equal(run('mode'),mode);
- snap('lobby',"loading=false;done();heroAge=1;now=2");
+ snap('lobby',"loading=false;done();heroAge=1;now=2;profile.hero=0");
  tap(1001,611);check('match');snap('match','elapsed=1.1');
  run('elapsed=3.3;frame(last+16)');check('select');snap('select','elapsed=1');
  tap(188,640);tap(815,650);assert.equal(run('selection.join()'),'1,0');
