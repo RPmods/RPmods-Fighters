@@ -17,3 +17,7 @@ Integrado el motor con JNI. Compilar con bash tools/android.sh en Linux x64 con 
 ## Hito del selector
 
 Los cinco personajes tienen un atlas stance de cuatro dibujos. Lobby, versus, carga, retratos y presentación usan el cabello corregido de Wizz y Gizz. La ficha de Ladyfuyu de RPmods Beat guía sus lazos, abanico y cabello. Se incluye calidad ligera. El vestidor comparte un único atlas de vista previa. El juego carga las hojas lv1 y lv2 para Ladyfuyu y cr1 y cr2 para su traje rojo. Siguiente paso, enlazar las nuevas poses de combate.
+
+## Hito de animación y rendimiento
+
+Completados los 64 dibujos adicionales de Ladyfuyu en combate. Acumulado de 544 cuadros de combate y 20 dibujos de presentación. El selector usa secuencias, las poses de ataque respetan la pausa al impacto y los arcos de los abanicos se acompañan con pétalos. Práctica muestra FPS y tiempo de simulación, incluida la comunicación con JNI. Las ilustraciones obsoletas quedan fuera del APK. Verificar con el emulador y registrar los resultados.

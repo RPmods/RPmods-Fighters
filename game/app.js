@@ -473,6 +473,7 @@ function reveal(){
  alpha(Math.max(0,.86-Math.abs(t)*4));full(white);alpha(1)
 }
 function frame(ts){
+ sampleFight(ts);
  const dt=Math.min(.08,(ts-last)*.001||.016);last=ts;
  if(!document.hidden){
   now+=dt;elapsed+=dt;heroAge+=dt;zones=[];

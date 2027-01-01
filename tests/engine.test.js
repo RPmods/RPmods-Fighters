@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{Fight,mo
 function close(id=0,dx=133){let f=new Fight(id,1-id);f.p[0].x=444;f.p[1].x=444+dx;return f}
 function advance(f,n,a={},b={}){for(let i=0;i<n;i++)f.step(a,b)}
 test('recursos instalables',()=>{
- for(let name of ['index.html','intro.mp4','duo.webp','nocturne.webp','sol.webp','dusk.ogg','a0.webp','a1.webp','a2.webp','a3.webp','title.ttf','label.ttf','engine.js','rects.js','app.js','battle.js']){
+ for(let name of ['index.html','intro.mp4','stance2.webp','nocturne.webp','sol.webp','dusk.ogg','a0.webp','a1.webp','a2.webp','a3.webp','title.ttf','label.ttf','engine.js','rects.js','app.js','battle.js']){
   assert.ok(fs.statSync('game/'+name).size>100)
  }
 });
@@ -108,15 +108,16 @@ test('escape de guardia consume una barra y el contraataque castiga la preparaci
  const f=close();advance(f,6,{A:true},{block:true});let q=f.p[1];q.power=100;advance(f,8,{}, {A:true,B:true});assert.ok(q.roll);assert.equal(q.power,0);
  const g=close();advance(g,6,{A:true},{D:true});assert.equal(g.p[1].hp,952)
 });
-test('archivos de voz, 480 cuadros y recursos de Duels',()=>{
+test('archivos de voz, 544 cuadros y recursos de Duels',()=>{
  const rects=JSON.parse(fs.readFileSync('game/rects.js','utf8').match(/\{[\s\S]*\}/)[0]);
- for(let i=0;i<30;i++){
-  const key=i>=15?'c'+(i-15):'a'+i;assert.equal(rects[key].length,16);assert.ok(fs.statSync('game/'+key+'.webp').size>100000);
+ const sheets=[...Array.from({length:30},(_,i)=>i>=15?'c'+(i-15):'a'+i),'lv1','lv2','cr1','cr2'];
+ for(const key of sheets){
+  assert.equal(rects[key].length,16);assert.ok(fs.statSync('game/'+key+'.webp').size>100000);
   for(const [x,y,w,h] of rects[key]){
    assert.ok(x>=0&&y>=0&&w>70&&h>70&&x+w<=(key==='c7'?1600:1440)&&y+h<=1360)
   }
  }
- for(const file of ['fuyu.webp','relics.webp','splash.webp','controls.js','frost.webp','rift.webp','twins.webp'])assert.ok(fs.statSync('game/'+file).size>1000);
+ for(const file of ['stance0.webp','stance1.webp','stance2.webp','stance3.webp','stance4.webp','relics.webp','fitting.webp','controls.js','frost.webp','rift.webp'])assert.ok(fs.statSync('game/'+file).size>1000);
  for(const call of 'select stage one two final fight ko time win lose draw max hidden legend'.split(' ')){
   assert.equal(fs.readFileSync('game/voice/'+call+'.ogg').toString('ascii',0,4),'OggS')
  }
