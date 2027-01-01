@@ -27,8 +27,8 @@ const entries=[
  [ // Ladyfuyu opens two fans and frames her face before sweeping outward.
  [0,-3,2,9,-27,28,12,30,-54,.12],
  [.74,-8,-4,0,-35,102,22,129,-86,0],
- [1.34,-2,1,-5,-19,125,33,144,-43,.2],
- [1.63,4,5,-11,-13,117,48,147,-18,.58],
+ [1.34,-2,1,-5,-28,110,33,144,-56,.2],
+ [1.63,4,5,-11,-32,108,48,147,-37,.58],
  [2.5,2,0,-7,-53,68,56,111,-91,.2],
  [3.31,-3,-3,-4,-47,83,39,153,-116,0],
  [4.14,-1,5,6,-25,105,64,119,-74,.55],
@@ -46,8 +46,8 @@ const entries=[
  [ // Akira brings a gloved hand to her cap, then gives the order.
  [0,-5,1,10,-10,42,10,21,0,0],
  [.5,-2,-4,5,3,133,7,28,0,0],
- [1.03,2,-1,-3,72,186,16,60,0,.23],
- [1.61,5,-3,-8,68,189,32,105,0,.1],
+ [1.03,2,-1,-3,91,173,16,60,0,.23],
+ [1.61,5,-3,-8,89,175,32,105,0,.1],
  [2.23,1,5,-2,-24,109,72,114,0,.84],
  [3.23,-5,2,-5,-27,87,44,147,0,.33],
  [4.54,3,-6,-2,-25,98,28,117,0,0],
@@ -89,8 +89,9 @@ function previewActor(id,alt,x,base,scale,dir,age,lock){
 
 // Starting in a neutral stance, the foot in the direction of travel
 // steps first. The support foot cancels the root displacement exactly.
+function halfStep(direction,running){return running?42:direction<0?31:35}
 function travelPose(s,direction,distance,running){
- const back=direction<0,half=running?35:back?23:26;
+ const back=direction<0,half=halfStep(direction,running);
  const phase=(distance/half)%2,second=phase>=1,t=phase%1;
  const advance=direction*half;
  const a=advance*(second?1-t:2*ease(t)-t);
@@ -103,9 +104,15 @@ function travelPose(s,direction,distance,running){
  if(movingFront){s.fl=height;s.ft=flex}else{s.rl=height;s.rt=flex}
  const weight=Math.sin(phase*Math.PI),spread=Math.sin(phase*Math.PI*.5)**2;
  // A retreat is a guarded, short shuffle, chest angled away from the punch.
- s.y+=spread*(running?19:13)-lift*3;
- s.x+=direction*(running?8:4)+weight*4;
- s.lean+=(back?-11:running?22:6)+weight*2;
+ s.y+=(running?8:back?6:5)+spread*(running?15:back?9:12)-lift*1.5;
+ s.x+=direction*(running?8:4)+weight*(back?2.5:4);
+ // As the stance widens, let the hips trail the leading foot. Limit
+ // extension before the knees straighten even in the lowest heels.
+ if(back)s.x+=spread*6;
+ const reach=(dx,lift)=>-23.8-lift-Math.sqrt(Math.max(0,162**2-dx*dx));
+ const drop=Math.max(reach(s.front-s.x-6,s.fl),reach(s.rear-s.x+12,s.rl))-s.y;
+ if(drop>-4)s.y+=drop>=4?drop:(drop+4)**2/16;
+ s.lean+=(back?-11:running?22:6)+weight*(back?1.35:2);
  s.head+=back?5:running?8:1;
  if(back){
   s.near=[-12+weight*4,148+weight*4];s.far=[29-weight*4,164-weight*3];
@@ -230,8 +237,16 @@ function combatPose(p,clock,distance){
 }
 function recordMovement(p){
  const dx=p.x-p.beforeX,dir=p.walk*p.facing;
- p.stepDistance=dir?(dir===p.stepDir?p.stepDistance:0)+Math.min(14,Math.abs(dx)):0;
- p.stepDir=dir;p.animTime=(p.animTime||0)+1/60;
+ // A reversal retraces the unfinished step with the same foot in the air.
+ // Convert the phase when the stride length changes (e.g. walk to run).
+ const stride=halfStep(dir,p.run||p.prev.run);
+ let distance=0;
+ if(dir&&p.stepDir){
+  const oldPhase=(p.stepDistance/p.stepHalf)%2;
+  distance=stride*(dir===p.stepDir?oldPhase:2-oldPhase)
+ }
+ p.stepDistance=dir?distance+Math.min(14,Math.abs(dx)):0;
+ p.stepHalf=stride;p.stepDir=dir;p.animTime=(p.animTime||0)+1/60;
  const target=combatPose(p,p.animTime,p.stepDistance);
  let previous=p.motion||restPose(p.id,p.animTime);
  // Ease changes of state, never delay the active contact pose.
@@ -240,7 +255,7 @@ function recordMovement(p){
  if(p.motionState!==state){
   if(Math.abs(previous.spin)>270&&state!=='roll')previous={...previous,spin:previous.spin-360*Math.sign(previous.spin)};
   p.settle=p.motionState?.startsWith('walk')&&state==='rest';
-  p.startWalk=dir&&!p.motionState?.startsWith('walk');
+  p.startWalk=dir&&(!p.motionState||p.motionState==='rest'||p.motionState.startsWith('walk'));
   p.motionState=state;p.fromPose=previous;p.blend=0;
   p.blendTicks=p.attack?Math.min(4,p.attack.start-1):p.stun||p.guard?2:p.roll?1:p.settle?9:6;
  }

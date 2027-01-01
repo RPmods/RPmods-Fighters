@@ -22,7 +22,7 @@ test('las diez configuraciones tienen piezas y puntos de anclaje válidos',()=>{
 });
 test('retroceder mueve primero el pie trasero y conserva el apoyo delantero',()=>{
  for(const side of [1,-1])for(const direction of [1,-1])for(let id=0;id<5;id++){
-  const back=direction<0,D=back?23:26;
+  const back=direction<0,D=back?31:35;
   for(let d=0;d<=2*D;d+=.5){
    const q=travelPose(restPose(id,0),direction,d,false),first=d<D;
    const fixed=back===first?'front':'rear';
@@ -31,6 +31,28 @@ test('retroceder mueve primero el pie trasero y conserva el apoyo delantero',()=
    near(footWorld,side*(base+(first?0:2*D*direction)));
    near(q[fixed==='front'?'fl':'rl'],0);
    if(d===D/2)assert.ok(q[back?'rl':'fl']>7)
+  }
+ }
+});
+test('los pasos mantienen ambas piernas dentro del alcance de sus articulaciones',()=>{
+ for(const [index,b] of bindingsArt.entries()){
+  const [,,v,,ay]=b.calf,heel=74*(1-ay)/(ay-v);
+  for(const dir of [-1,1,2])for(let d=0;d<88;d+=.5){
+   const q=travelPose(restPose(index%5,d/60),Math.sign(dir),d,dir===2);
+   assert.ok(Math.hypot(q.front-q.x-6,-q.fl-heel-q.y)<164);
+   assert.ok(Math.hypot(q.rear-q.x+12,-q.rl-heel-q.y)<164)
+  }
+ }
+});
+test('invertir la dirección en pleno paso preserva el pie levantado',()=>{
+ for(const side of [0,1]){
+  const f=new Fight(0,1),p=f.p[side];
+  for(let i=0;i<6;i++){
+   const z={x:(i<5?-1:1)*p.facing};
+   p.beforeX=p.x;f.step(side?{}:z,side?z:{});recordMovement(p);
+   if(i>=4){
+    assert.ok(p.motion.rl>5);near(p.motion.fl,0);
+   }
   }
  }
 });
