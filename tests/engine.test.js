@@ -49,11 +49,75 @@ test('tiempo, KO, empate, energía entre rondas y puntuación única',()=>{
 test('CPU en las tres dificultades y 60 duelos reproducibles',()=>{
  let seed=123,r=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  for(let i=0;i<60;i++){
-  let f=new Fight(i%2,(i>>1)%2,i%3,r);
+  let f=new Fight(i%3,Math.floor(i/3)%3,Math.floor(i/9)%3,r);
   for(let k=0;k<5100&&f.winner===null;k++){
    f.step({x:k%40<35?f.p[0].facing:0,...(k%17===0?{[['S','D','A','R','U','C'][Math.floor(r()*6)]]:true}:{})});
    for(let p of f.p)assert.ok(p.hp>=0&&p.hp<=1000&&p.x>=81&&p.x<=1199&&p.power>=0&&p.power<=300&&p.y>=0)
   }
   assert.notEqual(f.winner,null);assert.ok(f.p.some(p=>p.hp<1000))
+ }
+});
+test('Ladyfuyu dispara, asciende y se lanza en picada desde el aire',()=>{
+ const f=new Fight(2,0);
+ advance(f,59,{S:true});assert.equal(f.p[1].hp,902);
+ const g=new Fight(2,1);g.p[1].x=g.p[0].x+125;
+ advance(g,10,{R:true});assert.equal(g.p[1].hp,866);assert.ok(g.p[1].vy>0);
+ const h=new Fight(2,0);h.p[1].x=h.p[0].x+210;
+ advance(h,9,{up:true});advance(h,7,{S:true});
+ assert.equal(h.p[0].key,'airFan');assert.ok(h.p[0].vy<0);
+ advance(h,34);assert.equal(h.p[1].hp,884);assert.equal(h.p[0].y,0)
+});
+test('seis combinaciones y tolerancia a toques en fotogramas adyacentes',()=>{
+ for(const [pair,key] of Object.entries({AB:'roll',BC:'max',AC:'wS',BD:'wR',AD:'wU',CD:'blow'})){
+  for(let delay=0;delay<=2;delay++){
+   const f=close(),p=f.p[0];p.power=200;
+   advance(f,delay,{[pair[0]]:true});f.step({[pair[0]]:true,[pair[1]]:true},{});
+   if(pair==='AB'||pair==='BC')assert.ok(p[key],pair);
+   else assert.equal(p.key,key,pair)
+  }
+ }
+});
+test('MAX dura 480 pasos, consume una barra y no puede activarse dos veces',()=>{
+ const f=close(),p=f.p[0];p.power=200;
+ f.step({B:true,C:true},{});assert.equal(p.max,480);assert.equal(p.power,100);
+ advance(f,10);f.step({B:true,C:true},{});assert.equal(p.power,100);
+ advance(f,478);assert.equal(p.max,0)
+});
+test('MAX 2 solo con Ladyfuyu, vida crítica, MAX y barra. Comando manual y atajo',()=>{
+ for(const [id,hp,max,power] of [[1,250,200,100],[2,251,240,100],[2,200,0,100],[2,200,120,99]]){
+  let f=new Fight(id,0);Object.assign(f.p[0],{hp,max,power});f.step({H:true},{});
+  assert.equal(f.p[0].attack,null)
+ }
+ for(const manual of [true,false]){
+  const f=new Fight(2,1),[p,q]=f.p;
+  p.hp=250;p.power=200;q.x=p.x+343;f.step({B:true,C:true},{});advance(f,11);
+  const inputs=manual?[{D:true},{},{B:true},{},{C:true},{},{C:true},{},{up:true}]:[{H:true}];
+  for(const i of inputs)f.step(i,{block:true});
+  assert.equal(p.key,'fH');assert.equal(p.power,0);assert.equal(p.max,0);
+  advance(f,85,{}, {block:true});assert.equal(q.hp,592);assert.equal(p.y,0)
+ }
+});
+test('derribo con caída, recuperación e invulnerabilidad mientras está en el suelo',()=>{
+ const f=close();advance(f,16,{C:true,D:true});const q=f.p[1];
+ assert.ok(q.fall);const life=q.hp,poses=new Set();
+ for(let i=0;i<64;i++){f.step({},{});poses.add(q.pose);if(q.fall)f.impact(f.p[0],q,moves.A,false)}
+ assert.equal(q.hp,life);assert.equal(q.y,0);assert.equal(q.fall,0);
+ for(const n of [25,26,39,27])assert.ok(poses.has(n))
+});
+test('escape de guardia consume una barra y el contraataque castiga la preparación',()=>{
+ const f=close();advance(f,5,{A:true},{block:true});let q=f.p[1];q.power=100;advance(f,7,{}, {A:true,B:true});assert.ok(q.roll);assert.equal(q.power,0);
+ const g=close();advance(g,5,{A:true},{D:true});assert.equal(g.p[1].hp,952)
+});
+test('archivos de voz, atlas de cada personaje y recursos de la versión Arcade',()=>{
+ const rects=JSON.parse(fs.readFileSync('game/rects.js','utf8').match(/\{[\s\S]*\}/)[0]);
+ for(let i=0;i<9;i++){
+  const key='a'+i;assert.equal(rects[key].length,16);assert.ok(fs.statSync('game/'+key+'.webp').size>100000);
+  for(const [x,y,w,h] of rects[key]){
+   assert.ok(x>=0&&y>=0&&w>70&&h>70&&x+w<=(i<4?1254:1440)&&y+h<=(i<4?1254:1360))
+  }
+ }
+ for(const file of ['fuyu.webp','relics.webp','splash.webp','controls.js'])assert.ok(fs.statSync('game/'+file).size>1000);
+ for(const call of 'select stage one two final fight ko time win lose draw max hidden legend'.split(' ')){
+  assert.equal(fs.readFileSync('game/voice/'+call+'.ogg').toString('ascii',0,4),'OggS')
  }
 });

@@ -5,9 +5,9 @@
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#070915;color:white}
 main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-canvas,video{width:min(100vw,177.77778vh);height:min(56.25vw,100vh);display:block;position:absolute}
-video{background:black;pointer-events:none}
+canvas,video{width:100%;height:100%;display:block;position:absolute}
+video{object-fit:cover;background:black;pointer-events:none}
 #skip{position:absolute;bottom:6%;right:5%;border:1px solid #ffffff60;color:white;background:#08102588;padding:9px 18px;letter-spacing:2px;font:14px label}
 [hidden]{display:none!important}
 </style></head><body><main><canvas width="1280" height="720" aria-label="RPmods Fighters"></canvas><video preload="auto" playsinline src="intro.mp4"></video><button id="skip">OMITIR ›</button></main>
-<script src="rects.js"></script><script src="engine.js"></script><script src="app.js"></script><script src="battle.js"></script></body></html>
+<script src="rects.js"></script><script src="engine.js"></script><script src="app.js"></script><script src="controls.js"></script><script src="battle.js"></script></body></html>

@@ -1,59 +1,75 @@
-# RPmods-Fighters
-Mi juego de peleas
+# RPmods Fighters · Arcade
 
-**Android · 0.1.1 · Versión de prueba**
+**Android 0.2.0** · [Descargar el APK de prueba](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.2.0/RPmods-Fighters-0.2.0.apk) · [Todas las versiones](https://github.com/RPmods/RPmods-Fighters/releases)
 
-[Descargar APK](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.1.1/RPmods-Fighters-0.1.1.apk) · [Versiones](https://github.com/RPmods/RPmods-Fighters/releases)
+![Selección de Ladyfuyu y Wizz](docs/seleccion.jpg)
 
-![Selección de Wizz y Gizz](docs/seleccion.jpg)
+Juego de lucha 2D para Android 8 o superior con Android System WebView actualizado. Funciona en horizontal y sin conexión. La versión 0.1.1 se firmó con una clave temporal. Esta prueba usa otro identificador, `games.rpmods.fighters.arcade`, para poder instalarla al lado de la anterior. Cada aplicación conserva su propia partida. La versión Arcade empieza con 300 monedas.
 
-Juego de pelea 2D para un jugador, en horizontal y sin conexión. La partida enfrenta a una persona con la CPU. La búsqueda de rival es una simulación. En la selección, toca las miniaturas izquierda y derecha para elegir a las dos peleadoras, confirma y elige un escenario. La primera en ganar dos rondas de 60 segundos gana el duelo.
+**Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Toca las miniaturas de ambos lados para elegir a las dos luchadoras, confirma y elige el escenario. Gana quien se lleve dos rondas de 60 segundos. Hay tres dificultades en Ajustes, donde también puedes silenciar la narradora japonesa sin quitar los efectos ni la música.
 
-## Combate
+**Práctica** permite probar golpes sin límite de tiempo contra una rival inmóvil. Recuperas energía automáticamente y la rival se cura al terminar el combo. No se entregan monedas ni victorias. Reiniciar devuelve a ambas al centro.
 
-| Control | Acción |
+## Controles táctiles
+
+Abre **Controles** en el menú, Ajustes o la pausa. Arrastra cada botón o la palanca. Usa los signos menos y más para ajustar tamaño y opacidad por separado. Selecciona un botón, toca **Asignar** y elige un ataque, una combinación simultánea o una técnica. **Guardar** aplica los cambios en el dispositivo. La flecha descarta la edición. **Restablecer** recupera el diseño predeterminado y permite revisarlo antes de guardar.
+
+![Editor de posición y tamaño](docs/controles.jpg)
+
+| Entrada | Acción |
 | --- | --- |
-| Palanca izquierda | Caminar, agacharse o saltar en diagonal. Dos toques hacia delante para correr. |
-| Atrás / abajo y atrás | Guardia de pie / guardia baja. La barra fina indica la resistencia de la guardia. |
-| A / B | Puño / patada rápidos |
-| C / D | Puño / patada fuertes. Abajo + D ejecuta un barrido. |
+| Palanca | Arriba salta, abajo agacha. Dos toques hacia delante para correr. |
+| Atrás / abajo y atrás | Guardia de pie / baja. La barra fina muestra la resistencia de la guardia. |
+| A / B | Puño rápido / patada rápida |
+| C / D | Puño fuerte / patada fuerte. Abajo + D barre. |
 | Adelante + C | Agarre de cerca |
-| EV o A + B | Esquiva con invulnerabilidad inicial |
-| S / R | Especial principal / secundario. También se puede pulsar abajo, adelante o atrás, y un ataque. |
-| U | Súper con una barra completa. Se pueden acumular tres. |
+| A+B | Rodar. Durante la guardia gasta una barra para escapar. |
+| B+C | Activa MAX con una barra. Dura 480 pasos de simulación y aumenta el daño de los golpes normales y especiales en un 12 %. |
+| C+D | Golpe de derribo en tierra o aire |
+| S o A+C | Especial principal. También abajo, adelante y ataque. |
+| R o B+D | Especial secundario. También abajo, atrás y ataque. |
+| U o A+D | Súper con una barra. También dos cuartos de círculo hacia delante y ataque. |
 
-Prueba A, B, C y S seguidos al conectar cada golpe. Los impactos de un combo largo hacen menos daño. Las técnicas también están en el menú de pausa.
+Prueba A, B, C y S en cuanto conecte cada golpe. Los combos largos aplican reducción de daño. Golpear durante la preparación del rival da bonificación de contraataque. Se pueden acumular tres barras.
 
-| Peleadora | S | R | U |
+## Técnicas
+
+| Luchadora | S | R | U |
 | --- | --- | --- | --- |
-| Wizz | Impacto carmesí avanza a corta distancia. | Ascenso ígneo lanza al rival al aire. | Sol escarlata empuja y derriba. |
-| Gizz | Prisma lunar cubre distancia. | Paso espectral permite cruzar a la espalda del rival cercano. | Eclipse gemelo dispara un prisma de mayor tamaño. |
+| Wizz | Impacto carmesí avanza y golpea | Ascenso ígneo intercepta saltos | Sol escarlata empuja y derriba |
+| Gizz | Prisma lunar ataca a distancia | Paso espectral cruza al rival cercano | Eclipse gemelo dispara un prisma mayor |
+| Ladyfuyu | Abanico de glicina lanza un proyectil. En el aire ataca en picada | Flor ascendente lanza al rival | Vendaval de seda carga con el abanico |
 
-![Duelo en el jardín](docs/duelo.jpg)
+![Ladyfuyu lanza el abanico](docs/duelo.jpg)
+
+### Oculto de Ladyfuyu · Lluvia de glicinas
+
+1. Elige **Práctica** y toca la tercera miniatura del lado izquierdo. Ladyfuyu empieza con 25 % de vida y tres barras. En un duelo necesitas tener como máximo 25 % de vida y dos barras antes de activar MAX.
+2. Pulsa **B+C** para activar MAX. Conserva otra barra para el oculto.
+3. Cerca de la rival pulsa **D, B, C, C, ↑** en menos de 39 pasos de simulación. Suelta C entre pulsaciones. También puedes tocar el botón contextual **MAX 2** o asignar **H** a un botón en Controles.
+
+Ladyfuyu salta hacia la posición que tenía su rival al iniciar el ataque. La caída atraviesa la guardia. Rodar a tiempo evita el golpe. Si alcanza a la rival en el aire, la expulsa con menos daño. Si falla, Ladyfuyu queda expuesta durante la recuperación.
 
 ## Auras
 
-Se empieza con 300 monedas. Cada victoria concede 100 y una derrota concede 50. La invocación cuesta 100 y devuelve 35 por duplicado. Las seis auras son cosméticas y se guardan localmente. Las probabilidades por categoría son 70 % rara, 25 % épica y 5 % legendaria. No hay cuentas, compras ni servidores.
+Cada victoria concede 100 monedas y cada derrota 50. Una invocación cuesta 100 y devuelve 35 por un duplicado. Las seis auras son cosméticas. Las probabilidades por categoría son 70 % rara, 25 % épica y 5 % legendaria. No hay cuentas, compras ni servidores.
 
-## Compilar para Android
+## Compilación y verificación
 
 Se necesita JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Bash, OpenSSL y zip. Define ANDROID_HOME y ejecuta desde la raíz del proyecto.
 
 ```sh
 node --test tests/engine.test.js
+npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
 bash tools/android.sh
 ```
 
-El paquete de pruebas se escribe en dist. Para firmar versiones actualizables configura SIGN_STORE_B64 con un almacén PKCS12 codificado en base64 cuyo alias sea fighters y SIGN_PASS con la contraseña común de la clave y del almacén. Guarda ambos como secretos. En ausencia de esos valores, cada compilación genera una firma de prueba temporal. Cambiar de firma requiere desinstalar la versión anterior y puede borrar los datos locales.
+El APK y SHA256SUMS se escriben en dist. GitHub Actions comprueba las propuestas y publica una versión preliminar cuando cambia VERSION en main. Al preparar otra entrega, incrementa también versionCode y versionName en el manifiesto y actualiza las notas y la versión visible.
 
-GitHub Actions compila, verifica y publica una versión preliminar al actualizar VERSION en main. Para una nueva entrega también se deben subir el versionCode y versionName del manifiesto, actualizar la versión visible y preparar RELEASE.md. El proceso no sobrescribe etiquetas existentes.
+Para firmar futuras versiones con una clave estable, configura los secretos SIGN_STORE_B64 (almacén PKCS12 en base64 con alias fighters) y SIGN_PASS (contraseña común de la clave y del almacén). No guardes la clave en Git. Sin esos valores cada compilación genera una firma efímera. Una firma distinta impide instalar una actualización encima de otra con el mismo identificador. Desinstalar borra los datos locales.
 
-## Estructura
-
-- android contiene la actividad Android y los recursos de instalación. La actividad carga archivos locales en WebView sin permiso de Internet. Se recomienda tener Android System WebView actualizado.
-- game/engine.js simula 60 pasos por segundo. game/app.js y game/battle.js contienen navegación, entrada y renderizado en Canvas. El motor está separado de la actividad para futuros puertos.
-- game/intro.mp4 contiene la presentación de RPmods Games a 1080p y 30 fps. tools/render.js genera los fotogramas con Node y @napi-rs/canvas.
-- tests/screens.js comprueba la navegación y entrada simultánea y genera imágenes de control en build/screens con @napi-rs/canvas. Las pruebas del motor solo requieren Node.
-- Se incluyen los avisos de licencia de Barlow Condensed y DM Sans junto a sus fuentes.
-
-La versión inicial incluye dos peleadoras y dos escenarios. Los anuncios de ronda son visuales. La voz japonesa y la variante con capa quedan pendientes.
+- game/engine.js simula el combate a 60 pasos por segundo. game/controls.js comparte coordenadas entre la pantalla y el editor. game/app.js y game/battle.js dibujan la interfaz y los combates en Canvas.
+- La actividad de Android usa WebView con recursos locales y sin permiso de Internet. Los 14 anuncios en game/voice se reproducen sin conexión.
+- game/intro.mp4 conserva la presentación de RPmods Games. tools/render.js genera fotogramas con Node y @napi-rs/canvas. tests/screens.js usa la misma biblioteca para capturas y pruebas de entrada simultánea.
+- La [ilustración de Ladyfuyu en RPMods Beat](https://github.com/RPmods/RPmodsBeat/blob/7d1f1012b74806ab074f89a52299cd94ddbfff2c/assets/ui/loading/ladyfuyu.webp) sirvió de referencia para el retrato, el vestuario y las poses. Se incluyen los avisos de licencia de Barlow Condensed y DM Sans junto a sus fuentes.

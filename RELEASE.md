@@ -1,12 +1,13 @@
-**Revisión 0.1.1**. Corrige el arranque de la interfaz en WebView. Si instalaste la primera prueba 0.1.0, desinstálala antes de instalar esta revisión. La firma de prueba cambió y se borrarán los datos locales de la versión anterior.
+**RPmods Fighters Arcade 0.2.0** · Android 8 o posterior con Android System WebView actualizado.
 
-Primera prueba jugable de RPmods Fighters para Android 8.0 o posterior. Descarga el archivo APK de los adjuntos y abre el juego en horizontal con Android System WebView actualizado.
+Descarga **RPmods-Fighters-0.2.0.apk**. Puedes conservar la versión 0.1.1. Su firma de prueba era temporal, por lo que Arcade se instala como otra aplicación y empieza una partida independiente.
 
-- Wizz y Gizz, dos escenarios y tres dificultades de CPU.
-- Introducción de RPmods Games, selección de ambas peleadoras y diálogo inicial.
-- Dos rondas ganadas para vencer. Controles táctiles, combos, especiales y súper.
-- Seis auras cosméticas desbloqueables con monedas de los duelos.
+- Ladyfuyu entra al plantel con un abanico, un ataque aéreo y el oculto Lluvia de glicinas.
+- En **Práctica**, elige a Ladyfuyu, pulsa **B+C** y después **MAX 2**. El comando manual es **D, B, C, C, ↑**. En duelo necesitas 25 % de vida o menos, MAX activo y una barra adicional.
+- 80 poses nuevas, contraataques, derribos, escape de guardia y modo MAX.
+- Controles editables desde el menú o la pausa. Mueve y redimensiona la palanca y los botones, ajusta la opacidad y asigna combinaciones como A+B.
+- Pantalla adaptable, nueva ilustración de carga, diálogos por pareja, 14 anuncios en japonés y revelaciones de auras según su rareza.
 
-El emparejamiento es simulado. Los anuncios son visuales. Esta APK tiene firma temporal de prueba. Una futura versión con otra firma puede requerir desinstalar la anterior y perder el progreso local.
+El emparejamiento sigue siendo simulado, con rival controlada por la CPU. La práctica no concede recompensas. Esta compilación es de prueba y su firma puede cambiar.
 
-[Controles y técnicas](https://github.com/RPmods/RPmods-Fighters#combate)
+[Controles y técnicas](https://github.com/RPmods/RPmods-Fighters#controles-táctiles)
