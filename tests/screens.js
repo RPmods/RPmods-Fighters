@@ -11,7 +11,7 @@ function run(js){return vm.runInContext(js,env)}
 for(const f of ['engine','rects','app','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
 fs.mkdirSync('build/screens',{recursive:true});
 async function main(){
- for(const k of ['duo','fuyu','splash','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
+ for(const k of ['twins','frost','rift','duo','fuyu','splash','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
  const snap=(name,js='')=>{
   run(js+';frame(last+17)');fs.writeFileSync('build/screens/'+name+'.jpg',canvas.toBuffer('image/jpeg',94))
  };
@@ -20,7 +20,7 @@ async function main(){
  snap('lobby',"loading=false;done();heroAge=1;now=2");
  tap(1001,611);check('match');snap('match','elapsed=1.1');
  run('elapsed=3.3;frame(last+16)');check('select');snap('select','elapsed=1');
- tap(297,640);tap(882,650);assert.equal(run('selection.join()'),'1,0');
+ tap(188,640);tap(815,650);assert.equal(run('selection.join()'),'1,0');
  snap('select2');tap(560,639);check('stage');snap('stage');
  tap(540,520);snap('stage2');tap(1010,599);check('load');snap('load');
  run('elapsed=3;frame(last+17)');check('dialog');snap('dialog','elapsed=1.8');tap(1100,615);check('ready');snap('ready');
@@ -28,11 +28,32 @@ async function main(){
  tap(217,558,2);tap(1036,634,3);assert.equal(run('input().x'),1);assert.equal(run('input().A'),true);
  run('frame(last+20)');assert.equal(run('duel.p[0].key'),'A');
  canvas.onpointerup({pointerId:2});canvas.onpointerup({pointerId:3});tap(635,124);check('pause');snap('pause');tap(510,403);snap('guide');
- run('go("fight");stage=0;selection=[0,1];duel=new Fight(0,1);duel.p[0].x=570;duel.p[1].x=723;duel.p[0].power=150;duel.step({S:true},{});for(let i=0;i<7;i++){duel.step({},{});duel.events.forEach(burst)}');
+ run('go("fight");stage=0;selection=[0,1];duel=new Fight(0,1);duel.p[0].x=1290;duel.p[1].x=1443;duel.p[0].power=150;duel.step({S:true},{});for(let i=0;i<10;i++){duel.step({},{});duel.events.forEach(burst)}');
  snap('strike');run("duel.score[0]=2;duel.winner=0;go('ko');elapsed=3;frame(last+17)");check('result');snap('result');
  tap(800,630);check('lobby');run('frame(last+17)');tap(110,336);check('gacha');snap('gacha');
  tap(194,623);check('reveal');snap('prize','elapsed=2.7');assert.equal(run('profile.coins'),300);
+ snap('vestidor','go("closet");model=0');snap('misiones','go("quests")');
+ run('openEditor()');snap('editor');
  snap('settings','go("settings")');snap('gizz','go("lobby");profile.hero=1;heroAge=1');
+ snap('team','selection=[3,4];go("select");selection=[3,4];elapsed=1');
+ snap('frost','practice=true;selection=[4,3];stage=0;go("fight");resetTraining();duel.p[1].x+=136');
+ // Exercise every pose mapping in both wardrobes, including same-character duels.
+ run(`
+  for(let i=0;i<5;i++){
+   selection=[i,i];duel=new Fight(i,i);stage=i%4;go("fight");
+   for(let worn of [false,true]){
+    profile.worn[i]=worn;
+    for(let n=0;n<48;n++){
+     const p=duel.p[0];p.stun=2;p.pose=n;
+     fighter(p,0)
+    }
+   }
+   for(let j=0;j<5;j++)if(!exchanges[''+i+j]?.[1])throw Error('Missing exchange')
+  }
+  go("quests");frame(last+17)
+ `);
+ const coins=run('profile.coins');tap(1010,195);tap(1010,195);
+ assert.equal(run('profile.coins'),coins+100);
  console.log('All screens and multitouch checks passed')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

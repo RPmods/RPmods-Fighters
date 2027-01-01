@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true,isMobile:true});
   const errors=[];
+  page.setDefaultTimeout(6000);
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)});
   page.on('console',e=>{if(e.type()==='error')console.error(e.text())});
   async function state(wanted){
@@ -29,6 +30,11 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>elapsed>2.1);
   await page.touchscreen.tap(639,642);await state('gacha');
   await page.touchscreen.tap(81,51);await state('lobby');
+  await page.touchscreen.tap(1073,295);await state('closet');
+  await page.touchscreen.tap(850,525);assert.equal(await page.evaluate(()=>profile.worn[0]),true);
+  await page.touchscreen.tap(81,51);await state('lobby');
+  await page.touchscreen.tap(1071,369);await state('quests');
+  await page.touchscreen.tap(81,51);await state('lobby');
   // Simulate a tall phone in landscape. Verify both projection and persistence.
   await page.setViewportSize({width:1600,height:720});
   await page.waitForFunction(()=>canvas.width===1600&&bleedX===160);
@@ -42,23 +48,48 @@ const assert=require('node:assert/strict');
   await page.mouse.move(from.x+160,from.y);
   await page.mouse.down();await page.mouse.move(800,386,{steps:5});await page.mouse.up();
   await page.waitForFunction(()=>chosen===6&&Math.abs(padItem(6,true).x-640)<1);
-  await tap(1042,138);await page.waitForFunction(()=>picker&&zones.length>12);
+  await tap(1042,138);await page.waitForFunction(()=>picker&&zones.length>=10);
   await tap(195,323);await page.waitForFunction(()=>!picker&&padItem(6,true).k==='AB');
   await tap(1120,55);await state('lobby');
   await page.reload();await state('intro');await page.tap('#skip');await state('lobby');
   assert.equal((await item(6)).k,'AB');assert.ok((await item(0)).r>initial.r);
   await tap(1063,511);await state('select');
-  await tap(384,644);await page.waitForFunction(()=>selection[0]===2);
-  await tap(639,649);await state('stage');await tap(997,589);await state('fight');
+  await tap(279,644);await page.waitForFunction(()=>selection[0]===2);
+  await tap(639,649);await state('stage');await tap(321,539);await tap(997,589);await state('fight');
   const before=await page.evaluate(()=>profile.coins);
   await tap(640,386);
   await page.waitForFunction(()=>duel.p[0].roll>0);
   await tap(818,151);await page.waitForFunction(()=>duel.p[0].roll===0);
-  const max=await item(9);await tap(max.x,max.y);
+  // Send two real touchscreen contacts through Chromium, including a
+  // diagonal and a return to neutral, instead of calling the parser directly.
+  const cdp=await page.context().newCDPSession(page);
+  const finger=(x,y,id=1)=>({x:x+160,y,id});
+  const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const joy=await item(0),a=await item(1),forward=finger(joy.x+93,joy.y);
+  await send('touchStart',finger(joy.x,joy.y+81));
+  await send('touchMove',finger(joy.x+61,joy.y+65));
+  await send('touchMove',forward);
+  await send('touchStart',forward,finger(a.x,a.y,2));
+  await page.waitForFunction(()=>duel.p[0].key==='fS');
+  await send('touchEnd');
+  await page.waitForFunction(()=>!touches.size&&duel.p[1].hp===902);
+  await tap(818,151);await page.waitForFunction(()=>duel.p[1].hp===1000);
+  const max=await item(8);await tap(max.x,max.y);
   await page.waitForFunction(()=>hiddenReady(duel.p[0]));
-  await tap(439,158);
+  await page.evaluate(()=>{
+   for(const code of ['KeyI','KeyK','KeyU','KeyU','ArrowUp']){
+    window.dispatchEvent(new KeyboardEvent('keydown',{code}));duel.step(input(true),{});
+    window.dispatchEvent(new KeyboardEvent('keyup',{code}));duel.step(input(true),{})
+   }
+  });
   await page.waitForFunction(()=>duel.p[1].hp===592);
   assert.equal(await page.evaluate(()=>profile.coins),before);
+  await page.evaluate(()=>{practice=true;selection=[4,3];stage=3;go('load')});
+  await state('fight');
+  assert.ok(await page.evaluate(()=>img.a14&&img.a11&&!img.a6));
+  await page.evaluate(()=>{selection=[0,4];stage=0;go('load')});
+  await state('fight');
+  assert.ok(await page.evaluate(()=>img.c1&&img.c2&&img.a14&&!img.a11));
   await page.setViewportSize({width:1024,height:768});
   await page.waitForFunction(()=>bleedY>=119&&canvas.height===768);
   assert.ok(await page.evaluate(()=>defaultPad.every((_,i)=>{

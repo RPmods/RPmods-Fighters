@@ -1,13 +1,17 @@
-**RPmods Fighters Arcade 0.2.0** · Android 8 o posterior con Android System WebView actualizado.
+## RPmods Fighters Duels · Android 0.3.0
 
-Descarga **RPmods-Fighters-0.2.0.apk**. Puedes conservar la versión 0.1.1. Su firma de prueba era temporal, por lo que Arcade se instala como otra aplicación y empieza una partida independiente.
+Descarga **RPmods-Fighters-0.3.0.apk** en los archivos de esta versión. Requiere Android 8 o posterior y un WebView actualizado. Funciona sin conexión.
 
-- Ladyfuyu entra al plantel con un abanico, un ataque aéreo y el oculto Lluvia de glicinas.
-- En **Práctica**, elige a Ladyfuyu, pulsa **B+C** y después **MAX 2**. El comando manual es **D, B, C, C, ↑**. En duelo necesitas 25 % de vida o menos, MAX activo y una barra adicional.
-- 80 poses nuevas, contraataques, derribos, escape de guardia y modo MAX.
-- Controles editables desde el menú o la pausa. Mueve y redimensiona la palanca y los botones, ajusta la opacidad y asigna combinaciones como A+B.
-- Pantalla adaptable, nueva ilustración de carga, diálogos por pareja, 14 anuncios en japonés y revelaciones de auras según su rareza.
+La firma de prueba de Arcade era temporal. Duels se instala como otra aplicación para que puedas conservar Arcade y sus datos. Empiezas con una partida independiente y 300 monedas.
 
-El emparejamiento sigue siendo simulado, con rival controlada por la CPU. La práctica no concede recompensas. Esta compilación es de prueba y su firma puede cambiar.
+### Para probar en Práctica
 
-[Controles y técnicas](https://github.com/RPmods/RPmods-Fighters#controles-táctiles)
+- Elige a Ladyfuyu. Ejecuta ↓ → + A para lanzar un abanico. Repite la dirección dos veces y pulsa A para una ráfaga de cinco impactos. Invierte las flechas horizontales si miras a la izquierda.
+- Pulsa B+C para activar MAX y ejecuta ↓ → ↓ → + A+C con una barra adicional para ocho impactos. Con 25 % de vida o menos, MAX y otra barra, pulsa D, B, C, C, ↑ para el oculto.
+- Haz dos toques atrás para saltar hacia atrás. Practica la guardia alta y baja y mira tus entradas en el historial. En Controles puedes mover botones y ajustar la zona muerta de la palanca.
+
+### También en esta versión
+
+- Wizz con capa abre portales y Akira ralentiza con hielo. Wizz lleva su hongo con ojo y Gizz pelea con bastón.
+- Cuatro escenarios con cámara móvil, nieve, brasas, faroles o aves. Nuevos retratos, diálogos, presentación de duelo y voz femenina japonesa.
+- Primera invocación con traje garantizado, vestidor y cuatro misiones. Los objetos son cosméticos. El emparejamiento simula la búsqueda de una rival controlada por el juego.

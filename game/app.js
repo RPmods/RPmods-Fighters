@@ -1,13 +1,15 @@
 'use strict';
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),video=document.querySelector('video'),skip=document.getElementById('skip');
 const W=1280,H=720, white='#fffaf1',gold='#ffdb90',pale='#cdd7f4',ink='#0a1021',soft='#e1edff66',TAU=2*Math.PI;
-let mode='intro',elapsed=0,now=0,last=0,zones=[],loading=true,stage=0,selection=[0,1],duel,stepRemainder=0,heroAge=0,returnMode='lobby',opponent='Akira',prize,notice='',until=0;
+let mode='intro',elapsed=0,now=0,last=0,zones=[],loading=true,stage=0,selection=[0,1],duel,stepRemainder=0,heroAge=0,returnMode='lobby',opponent='Ren',prize,notice='',until=0;
 let practice=false;
 let prizeText='';
-let profile={coins:300,wins:0,played:0,difficulty:1,sound:true,hero:0,voice:true,owned:[],equipped:-1};
+let profile={closet:[],worn:{},claimed:[],pulls:0,coins:300,wins:0,played:0,difficulty:1,sound:true,hero:0,voice:true,owned:[],equipped:-1};
 try{Object.assign(profile,JSON.parse(localStorage.getItem('rp.fighters.1')||'{}'))}catch{}
 function save(){try{localStorage.setItem('rp.fighters.1',JSON.stringify(profile))}catch{}}
-const arenas=['Santuario de medianoche','Jardín de los cielos'],names=['Akira','Naoki','Sora','Hikari','Rei','Kaede'],difficulty=['Aprendiz','Normal','Experto'];
+const mapArt=i=>[img.frost,img.rift,img.nocturne,img.sol][i];
+const outfits=['Guardia de marfil','Jade imperial','Festival del fuego','Manto de escarcha','Almirante nocturna'];
+const arenas=['Corona de hielo','Umbral carmesí','Santuario de medianoche','Jardín de los cielos'],names=['Ren','Naoki','Sora','Hikari','Rei','Kaede'],difficulty=['Aprendiz','Normal','Experto'];
 const auras=[['Brisa polar','#8de4ff'],['Jade','#74ffbc'],['Llama coral','#ff8763'],['Orquídea','#e796ff'],['Eclipse','#a999ff'],['Aurora solar','#ffd972']];
 const img={},music=new Audio('dusk.ogg');music.loop=true;
 let ac,noise,speaker,called=false;
@@ -59,7 +61,7 @@ function go(scene){
  if(scene==='ko')announce(duel.winner===2?'draw':duel.clock<=0?'time':'ko');
  if(scene==='result')announce(duel.winner?'lose':'win');
  if(['lobby','load','pause','editor'].includes(scene))stopVoice();
- if(scene==='load'){duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
+ if(scene==='load'){prepareMatch();duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
  if(scene==='ready'||scene==='fight'||scene==='result')cue()
 }
 function done(){if(mode!=='intro')return;video.pause();video.hidden=skip.hidden=true;go('lobby')}
@@ -83,7 +85,23 @@ function circle(x,y,r,bg,stroke,width=1,start=0,end=TAU){
 function halo(x,y,r,color){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');box(x-r,y-r,r*2,r*2,g)}
 function diamond(x,y,r,col,border){poly([x,y-r,x+r,y,x,y+r,x-r,y],col,border)}
 function label(s,x,y,size=21,color=white,align='left',display=false,max=1260){
- ctx.fillStyle=color;ctx.font=size+'px '+(display?'display':'label')+',sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y,max)
+ if(typeof display==='number'){max=display;display=false}
+ ctx.fillStyle=color;ctx.font=size+'px '+(display?'display':'label')+',sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';
+ // Identical, readable motion icons even if a WebView lacks arrow glyphs.
+ if(!/[→↘↓↙←↖↑↗]/.test(s)){ctx.fillText(s,x,y,max);return}
+ const arrows='→↘↓↙←↖↑↗',parts=String(s).split(/([→↘↓↙←↖↑↗])/).filter(Boolean);
+ const widths=parts.map(c=>arrows.includes(c)?size:ctx.measureText(c).width);
+ const w=widths.reduce((a,b)=>a+b,0);
+ ctx.save();ctx.translate(x,y);ctx.scale(Math.min(1,max/w),1);ctx.translate(align==='right'?-w:align==='center'?-w/2:0,0);
+ ctx.textAlign='left';
+ parts.forEach((c,i)=>{
+  if(arrows.includes(c)){
+   ctx.save();ctx.translate(size/2,0);ctx.rotate(arrows.indexOf(c)*Math.PI/4);ctx.scale(size,size);
+   poly([-.4,-.076,.08,-.076,.08,-.27,.42,0,.08,.27,.08,.076,-.4,.076],color);ctx.restore()
+  }else ctx.fillText(c,0,0);
+  ctx.translate(widths[i],0)
+ });
+ ctx.restore()
 }
 const title=(s,x,y,size=54,col=white,a='left',max=1240)=>label(s,x,y,size,col,a,true,max);
 function area(x,y,w,h,fn){zones.push({x,y,w,h,fn})}
@@ -102,7 +120,7 @@ function button(x,y,w,h,text,fn,primary=false){
 function back(fn){button(32,26,87,55,'‹',fn)}
 function bg(id=0,opacity=.5){
  const dx=Math.sin(now*.16)*9;
- scenery(id?img.sol:img.nocturne,dx);
+ scenery(mapArt(id),dx);
  full('rgba(5,9,26,'+opacity+')')
 }
 function motes(num=42,col='#ffeab2',speed=1){
@@ -111,16 +129,16 @@ function motes(num=42,col='#ffeab2',speed=1){
   alpha(.36+.32*Math.cos(i+now*1.2));diamond(x+Math.sin(i+now)*9,y,1+i%4,col)
  }alpha(1)
 }
-function portrait(id,x,y,h,face=id===1?-1:1){
- ctx.save();ctx.translate(x,y);ctx.scale(face*(id===1?-1:1),1);
+function portrait(id,x,y,h,face=id===1||id===4?-1:1){
+ ctx.save();ctx.translate(x,y);ctx.scale(face*(id===1||id===4?-1:1),1);
  if(id===2)ctx.drawImage(img.fuyu,-h*.375,0,h*.75,h);
- else ctx.drawImage(img.duo,id*768,0,768,1024,-h*.375,0,h*.75,h);
+ else ctx.drawImage(id>2?img.twins:img.duo,(id===1||id===4?768:0),0,768,1024,-h*.375,0,h*.75,h);
  ctx.restore()
 }
 function avatar(id,x,y,size){
  ctx.save();box(x,y,size,size,'#191632');ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();halo(x+size/2,y+size/2,size,roster[id].color);
  if(id===2)ctx.drawImage(img.fuyu,255,64,398,398,x,y,size,size);
- else ctx.drawImage(img.duo,id?906:249,93,368,369,x,y,size,size);
+ else ctx.drawImage(id>2?img.twins:img.duo,id===1||id===4?890:231,40,431,431,x,y,size,size);
  ctx.restore()
 }
 function pageHeader(text,cb){
@@ -134,7 +152,7 @@ function brand(x,y){
  title('FIGHTERS',-6,62,88,white);slash(2,104,243,4,grad(2,104,247,104,'#fff4ca','#ffffff1c'),null,3);ctx.restore()
 }
 function lobby(){
- let id=profile.hero,r=roster[id];bg(0,.09);
+ let id=profile.hero,r=roster[id];bg([1,2,2,1,0][id],.11);
  full(grad(0,0,1190,0,'#040817fc','#07112980','#080d1a08','#080f2259'));
  halo(631,315,530,r.color+'72');
  ctx.save();ctx.translate(616,382);ctx.rotate(now*.042);for(let n=0;n<4;n++){circle(0,0,303,null,'#fff0cc67',1,n*1.57,n*1.57+1.39);diamond(303,0,6,gold);ctx.rotate(Math.PI*.5)}ctx.restore();
@@ -147,7 +165,7 @@ function lobby(){
  label('Jugador 01',122,43,22);label(profile.wins+' victorias',122,73,17,gold);
  wallet(968,54);button(1078,27,159,54,profile.sound?'SONIDO   ON':'SONIDO   OFF',()=>{profile.sound=!profile.sound;save();syncAudio()});
  brand(54,141);
- const links=[['INVOCAR','Auras'],['TÉCNICAS','Guía de combate'],['AJUSTES','Dificultad y sonido'],['CONTROLES','Palanca y botones']];
+ const links=[['INVOCAR','Trajes exclusivos y auras'],['TÉCNICAS','Guía de combate'],['AJUSTES','Dificultad y sonido'],['CONTROLES','Palanca y botones']];
  links.forEach(([s,n],i)=>{
   let x=48,y=281+i*88;box(x,y,283,77,grad(x,y,x+280,y,'#141833f0','#171a338c','#14183300'));
   line(x,y,x+241,y,soft);diamond(x+34,y+38,20,'#13172e',gold);
@@ -158,10 +176,14 @@ function lobby(){
   title(s,x+71,y+23,32);label(n,x+71,y+56,16,pale);
   area(x,y,273,82,()=>{returnMode='lobby';i===3?openEditor():go(['gacha','guide','settings'][i])})
  });
- label('RPmods Games     /     v0.2.0',50,677,16,pale);
+ label('RPmods Games     /     DUELOS   /   0.3.0',50,677,16,pale);
  title(r.name.toUpperCase(),637,605,70,white,'center',224);
- label(r.role,640,657,19,gold,'center');
+ label(profile.worn[id]?outfits[id]+'  ·  Equipado':r.role,640,657,19,gold,'center');
+ if(profile.worn[id])mannequin(id,true,829,518,172);
  for(let k of [-1,1])button(598+k*169,594,83,56,k<0?'‹':'›',()=>{profile.hero=(id+k+roster.length)%roster.length;heroAge=0;save()});
+ button(963,270,224,62,'VESTIDOR',()=>{model=id;go('closet')});
+ button(963,349,224,62,'MISIONES',()=>go('quests'));
+ if(tasks().some(([k,n,t,v])=>v>=t&&!profile.claimed.includes(k)))diamond(1170,354,8,gold);
  button(963,478,224,57,'PRÁCTICA',()=>{practice=true;opponent='Práctica';go('select')});
  button(902,565,337,95,'JUGAR',()=>go('match'),true)
 }
@@ -181,12 +203,12 @@ function select(){
   ctx.save();ctx.beginPath();ctx.rect(i?640:-bleedX,-bleedY,640+bleedX,H+2*bleedY);ctx.clip();
   halo(x,457,537,r.color+'b5');portrait(id,x+(i?1:-1)*160*Math.exp(-elapsed*10),64+Math.sin(now*1.8+i)*9,792,i?-1:1);
   box(i?640:-bleedX,403,640+bleedX,317+bleedY,grad(0,403,0,720,'#05091700','#05091dfa'));ctx.restore();
-  title(r.name.toUpperCase(),x,522,76,white,'center');label(r.role,x,573,20,gold,'center');
+  title(r.name.toUpperCase(),x,522,76,white,'center');label(!i&&profile.worn[id]?outfits[id]:r.role,x,573,20,gold,'center');
   const labelX=i?1218:62;title(i?'P2  /  '+opponent+' · CPU':'P1  /  TÚ',labelX,130,31,white,i?'right':'left');
   roster.forEach((v,k)=>{
-   let xx=x-43-(roster.length-1)*53.5+k*107,yy=605;box(xx-4,yy-4,94,94,id===k?gold:soft);
-   avatar(k,xx,yy,86);if(id!==k)box(xx,yy,86,86,'#050a2257');
-   area(xx-7,yy-7,100,100,()=>{selection[i]=k;elapsed=.23;sound(385,855)})
+   let xx=x-214+k*88,yy=608;box(xx-4,yy-4,84,84,id===k?gold:soft);
+   avatar(k,xx,yy,76);if(!i&&profile.worn[k])diamond(xx+67,yy+8,8,gold,white);if(id!==k)box(xx,yy,76,76,'#050a2257');
+   area(xx-5,yy-6,86,88,()=>{selection[i]=k;elapsed=.23;sound(385,855)})
   })
  });
  box(528,0,224,H,grad(528,0,752,0,'#10142600','#080c2090','#10142600'));
@@ -197,21 +219,28 @@ function select(){
 function chooseStage(){
  bg(stage,.17);full(grad(0,220,0,720,'#08091c00','#080b20ed'));pageHeader('ESCENARIO',()=>{mode='select';elapsed=1});
  arenas.forEach((s,i)=>{
-  const x=66+i*335;box(x-4,465,309,177,i===stage?gold:soft);ctx.drawImage(i?img.sol:img.nocturne,x,469,301,169);
-  if(i!==stage)box(x,469,301,169,'#07081c55');label(s,x+150,669,20,i===stage?gold:white,'center');area(x,456,306,250,()=>stage=i)
+  const x=42+i*202;box(x-3,488,193,121,i===stage?gold:soft);
+  const im=mapArt(i),sw=Math.min(im.width,im.height*1.63);
+  ctx.drawImage(im,(im.width-sw)/2,0,sw,im.height,x,491,187,115);
+  if(i!==stage)box(x,491,187,115,'#07081c55');label(s,x+93,635,17,i===stage?gold:white,'center',193);area(x,465,192,211,()=>stage=i)
  });
- title(arenas[stage].toUpperCase(),67,394,59);button(842,550,363,87,'COMBATIR',()=>go('load'),true)
+ title(arenas[stage].toUpperCase(),56,397,59);button(877,536,333,87,'COMBATIR',()=>go('load'),true)
 }
 const tips=[
- 'Wizz   /   Acércate con S y usa R para interceptar un salto.',
- 'Gizz   /   Lanza un prisma con S. Usa R de cerca para cruzar al otro lado.',
- 'Ladyfuyu   /   Pulsa S durante un salto para caer en picada con el abanico.'
+ 'Wizz   /   Acércate con ↓ → + A y castiga un salto con ↓ ← + A.',
+ 'Gizz   /   Lanza un prisma con ↓ → + A. Cruza al otro lado con ↓ ← + A.',
+ 'Ladyfuyu   /   ↓ → + A en el aire para atacar en picada.',
+ 'Wizz con capa   /   Usa ↓ → + A cerca de tu rival para aparecer a su espalda.',
+ 'Akira   /   Las agujas de hielo ralentizan a tu rival durante 1,6 segundos.'
 ];
 function loadingScene(){
- const t=clamp(elapsed/(practice?1.4:2.45),0,1);
+ const t=clamp(elapsed/(practice?1.4:2.45),0,battleLoaded?1:.94);
  bg(stage,.68);
- const w=Math.max(W+2*bleedX,(H+bleedY*2)*16/9)*(1.04-.04*t),h=w*9/16;
- ctx.drawImage(img.splash,640-w/2,-bleedY-10,w,h);
+ selection.forEach((id,i)=>{
+  ctx.save();ctx.beginPath();ctx.rect(i?640:-bleedX,-bleedY,640+bleedX,H+2*bleedY);ctx.clip();
+  halo(i?985:295,262,492,roster[id].color+'ab');
+  portrait(id,(i?956:324)+(i?1:-1)*72*(1-t),6,840,i?-1:1);ctx.restore()
+ });
  full(grad(0,0,0,H,'#07081845','#06091900','#05071900','#08081ddc','#050819'));
  motes(54,'#ffc4fa',2);
  selection.forEach((id,i)=>{
@@ -222,7 +251,7 @@ function loadingScene(){
  title(practice?'PRÁCTICA':'VS',640,506,practice?49:72,gold,'center');label(arenas[stage],640,562,23,white,'center');
  box(61,609,1158,4,soft);box(61,609,1158*t,4,gold);diamond(61+1158*t,611,7,gold);
  label(tips[selection[0]],640,660,22,white,'center');
- if(t>=1)go(practice?'fight':'dialog')
+ if(t>=1&&battleLoaded)go(practice?'fight':'dialog')
 }
 let guideId=0;
 function guide(){
@@ -230,30 +259,34 @@ function guide(){
  const info=[
  ['A / B','Puño y patada rápidos. C y D son fuertes.'],
  ['Guardia','Atrás para cubrirte. Abajo y atrás contra bajos.'],
- ['Movilidad','Arriba para saltar. Adelante dos veces para correr.'],
+ ['Movilidad','Arriba para saltar. → → corre. ← ← salta atrás.'],
  ['A+B','Esquiva. Desde guardia consume una barra.'],
  ['C+D','Golpe de derribo en el suelo o en el aire.'],
  ['Agarre','Adelante + C a corta distancia. Abajo + D barre.'],
- ['Combo','Encadena A, B, C y S al conectar cada golpe.'],
- ['S / R','Abajo y adelante o atrás + ataque. También A+C o B+D.'],
- ['U / A+D','Súper. Cuesta una barra. También dos veces abajo y adelante + ataque.'],
- ['B+C','MAX por una barra. Potencia ataques durante 8 s.']
+ ['Combo','A, B, C y ↓ → + A. Enlaza al acertar.'],
+ ['B+C','MAX durante 8 segundos. Cuesta una barra.'],
+ ['DM','Desesperación. Cuesta una barra de energía.'],
+ ['MAX DM','Activa MAX y usa otra barra con A+C para más golpes.']
  ];
  info.forEach(([l,s],i)=>{let y=132+i*56;line(51,y+27,682,y+27,soft);title(l,57,y,27,gold);label(s,181,y,19,white,'left',495)});
  const r=roster[guideId];
  slash(704,114,534,565,'#0f142dee',r.color,18);
  roster.forEach((v,i)=>{
-  const x=765+i*156;
-  box(x-3,139,98,98,i===guideId?gold:soft);avatar(i,x,142,92);
-  area(x-15,130,128,120,()=>guideId=i)
+  const x=745+i*95;
+  box(x-3,133,84,84,i===guideId?gold:soft);avatar(i,x,136,78);
+  area(x-5,130,89,96,()=>guideId=i)
  });
- title(r.name,750,282,48,r.light);
- const desc=[['Avance','Antiaéreo','Explosión'],['Proyectil','Cruce rápido','Prisma'],['Proyectil','Antiaéreo','Embestida']][guideId];
- [r.skill,r.rise,r.super].forEach((s,k)=>label(['S    ','R    ','U    '][k]+s+'   /   '+desc[k],750,344+k*44,21,white,'left',449));
- line(748,464,1189,464,soft);
- title(guideId===2?'MAX 2   /   LLUVIA DE GLICINAS':'CONSEJO',750,504,30,gold);
- const notes=guideId===2?['S en salto para atacar en picada.','Con 25 % de vida o menos, MAX y otra barra,','pulsa D, B, C, C, arriba o toca MAX 2.']:guideId===1?['Cruza con R cuando el rival te acorrale.','El prisma de S corta su avance.','En MAX, presiona con R y cancela en S.']:['Usa abajo + C contra un salto.','S avanza incluso si el golpe falla.','En MAX, encadena S con R al impactar.'];
- notes.forEach((s,i)=>label(s,750,550+38*i,19,pale,'left',450))
+ title(r.name,744,251,40,r.light);
+ const alt=['↓→ ↓← ↓→','↓← ↓←','↓→ ↓← ↓→','↓← ↓→','↓← ↓← ↓→'][guideId];
+ [r.skill,r.rise,'DM · '+r.super,'MAX · '+r.super,'DM · '+secondDM[guideId]].forEach((s,k)=>{
+  const y=306+43*k;
+  label(['↓→ + A','↓← + A','↓→ ↓→ + A','↓→ ↓→ + A+C',alt+' + A'][k],744,y,20,gold,'left',163);
+  label(s,917,y,19,white,'left',282)
+ });
+ line(744,506,1195,506,soft);
+ label('Las flechas se invierten si miras a la izquierda.',744,533,18,pale);
+ const notes=guideId===2?['↓→ + A en el aire para caer en picada.','MAX 2 con vida ≤ 25 %, MAX y una barra.','Lluvia de glicinas    D  B  C  C  ↑']:[tips[guideId].split('/')[1].trim(),'Atrás dos veces para abrir distancia.','Practica con energía infinita en el menú.'];
+ notes.forEach((s,i)=>label(s,744,569+35*i,18,i===2?gold:pale,'left',457))
 }
 function settings(){
  bg(0,.77);pageHeader('AJUSTES',()=>go('lobby'));title('DIFICULTAD DEL RIVAL',640,167,41,white,'center');
@@ -263,10 +296,53 @@ function settings(){
  button(184,457,440,74,'REPETIR INTRO',opening);button(648,457,440,74,'CONTROLES',openEditor,true);
  label('El progreso y los controles se guardan en este dispositivo.',640,631,21,pale,'center')
 }
+let model=0,garment=-1;
+function mannequin(id,alt,x,y,height){
+ const key=(alt?'c':'a')+id*3,[sx,sy,w,h]=rects[key][0],width=height*w/h;
+ ctx.drawImage(img[key],sx,sy,w,h,x-width/2,y-height,width,height)
+}
+function closet(){
+ bg([1,2,2,1,0][model],.52);pageHeader('VESTIDOR',()=>go('lobby'));wallet();
+ const own=profile.closet.includes(model),worn=profile.worn[model],color=roster[model].light;
+ halo(366,378,390,roster[model].color+'ac');orbit(363,363,251,color,8,now*.13);
+ mannequin(model,true,360,672,558);motes();
+ roster.forEach((r,i)=>{let x=648+i*110;box(x-3,141,99,99,i===model?gold:soft);avatar(i,x,144,93);area(x,138,103,109,()=>model=i)});
+ title(roster[model].name.toUpperCase(),646,306,58);
+ title(outfits[model],648,373,41,color);
+ label(own?worn?'Equipado en combate':'Disponible para equipar':'Vista previa  ·  Consíguelo en Invocar',650,435,22);
+ button(651,489,516,79,own?worn?'USAR TRAJE ORIGINAL':'EQUIPAR TRAJE':'IR A INVOCAR',()=>{
+  if(!own)return go('gacha');
+  profile.worn[model]=!worn;profile.hero=model;save()
+ },true);
+ label('Los trajes no cambian las estadísticas.',651,623,20,pale)
+}
+function tasks(){
+ return [['play','Completa tu primer duelo',1,profile.played,100],['win','Gana dos duelos',2,profile.wins,200],['pull','Realiza tres invocaciones',3,profile.pulls,100],['veteran','Completa diez duelos',10,profile.played,300]]
+}
+function quests(){
+ bg(1,.65);pageHeader('MISIONES',()=>go('lobby'));wallet();
+ tasks().forEach(([k,n,target,v,amount],i)=>{
+  const y=137+130*i,done=profile.claimed.includes(k);
+  slash(72,y,1134,109,'#0b112ae6',soft);
+  title(n,122,y+37,33);box(122,y+75,517,6,soft);box(122,y+75,517*Math.min(1,v/target),6,gold);
+  label(Math.min(v,target)+' / '+target,675,y+65,21);label('+'+amount,823,y+54,26,gold);
+  button(935,y+26,220,58,done?'COBRADA':v>=target?'COBRAR':'EN CURSO',()=>{
+   if(v<target||profile.claimed.includes(k))return;
+   profile.claimed.push(k);profile.coins+=amount;save();cue()
+  },!done&&v>=target)
+ })
+}
 function pull(){
  if(mode!=='gacha')return;
  if(profile.coins<100){toast('Completa un duelo para ganar monedas');return}
- profile.coins-=100;let n=Math.random();prize=n<.05?5:n<.3?3+Math.floor(Math.random()*2):Math.floor(Math.random()*3);
+ profile.coins-=100;profile.pulls++;garment=-1;
+ const left=roster.map((_,i)=>i).filter(i=>!profile.closet.includes(i));
+ if(left.length&&(profile.pulls===1||Math.random()<.25)){
+  garment=left.includes(profile.hero)?profile.hero:left[Math.floor(Math.random()*left.length)];
+  profile.closet.push(garment);prize=5;prizeText=roster[garment].name+'  ·  Equípalo en el vestidor';
+  save();go('reveal');cue();until=0;return
+ }
+ let n=Math.random();prize=n<.05?5:n<.3?3+Math.floor(Math.random()*2):Math.floor(Math.random()*3);
  const dup=profile.owned.includes(prize);
  if(!dup)profile.owned.push(prize);else profile.coins+=35;
  profile.equipped=prize;save();go('reveal');prizeText=dup?'Repetida · recuperas 35 monedas':'Nueva aura equipada';until=0;
@@ -292,7 +368,9 @@ function gacha(){
  portrait(profile.hero,937,55+Math.sin(now*1.7)*9,794,-1);motes(70,'#ffcfe8');
  box(-bleedX,-bleedY,830+bleedX,H+bleedY*2,grad(0,0,830,0,'#070c21fa','#070c21fc','#060c22de','#05092000'));
  pageHeader('INVOCACIÓN',()=>go('lobby'));wallet(1080);
- title('AURAS DEL OCASO',62,137,57,gold);label('Rara 70 %      Épica 25 %      Legendaria 5 %',63,194,20,pale);
+ title('VESTUARIO DEL OCASO',62,137,53,gold);
+ label(!profile.pulls?'Primera invocación con traje garantizado':profile.closet.length===5?'Colección de trajes completa   ·   100 % auras':'25 % traje nuevo   ·   75 % aura',63,194,21,pale);
+ button(886,481,300,68,'VESTIDOR   '+profile.closet.length+' / 5',()=>{model=profile.hero;go('closet')});
  auras.forEach(([n,c],i)=>{
   const x=62+i%3*184,y=230+Math.floor(i/3)*147,own=profile.owned.includes(i);
   slash(x,y,170,135,grad(0,y,0,y+135,eq===i?c+'ab':'#121931ef','#10132f'),eq===i?gold:c,9);
@@ -301,7 +379,8 @@ function gacha(){
   label(n,x+85,y+114,19,white,'center');
   area(x,y,170,135,()=>{if(own){profile.equipped=i===eq?-1:i;save()}else toast('Aún no has obtenido '+n)})
  });
- label('Repetida +35 monedas   ·   Toca un aura para equiparla',61,542,18,pale);
+ label('Auras     70 % rara    /    25 % épica    /    5 % legendaria',61,540,18,pale);
+ label('Toca para equipar. Si se repite, recibes 35 monedas.',61,684,17,pale);
  button(62,581,446,80,'INVOCAR    /    100',pull,true);
  if(eq>=0){slash(709,585,484,87,'#0d1027e0',accent);emblem(eq,780,628,76);title(auras[eq][0],840,626,37,accent)}
 }
@@ -336,10 +415,10 @@ function reveal(){
    ctx.restore()
   }
   if(tier>=1)orbit(640,240,189,c,12,-now*.32);
-  orbit(640,240,164,c,8,now*.39);emblem(prize,640,234+6*Math.sin(now*3),284*(1+.48*Math.exp(-10*t)));
+  orbit(640,240,164,c,8,now*.39);if(garment>=0)mannequin(garment,true,640,402,360);else emblem(prize,640,234+6*Math.sin(now*3),284*(1+.48*Math.exp(-10*t)));
   box(-bleedX,356,W+bleedX*2,364+bleedY,grad(0,356,0,670,'#08081700','#080817ff'));
-  title(['RARA','ÉPICA','LEGENDARIA'][tier],640,430,33,c,'center');
-  title(auras[prize][0].toUpperCase(),640,490,75,white,'center');label(prizeText,640,552,22,pale,'center');
+  title(garment>=0?'TRAJE EXCLUSIVO':['RARA','ÉPICA','LEGENDARIA'][tier],640,430,33,c,'center');
+  title((garment>=0?outfits[garment]:auras[prize][0]).toUpperCase(),640,490,75,white,'center');label(prizeText,640,552,22,pale,'center');
   if(t>.23)button(460,604,360,72,'CONTINUAR',()=>go('gacha'),true)
  }
  motes(55+tier*29,c,4);
@@ -352,18 +431,35 @@ function frame(ts){
   if(loading){full(ink);title('RPmods',640,350,82,white,'center')}
   else if(mode==='intro'){if(elapsed>10)done()}
   else{
-   let pages={lobby,match,select,stage:chooseStage,load:loadingScene,gacha,reveal,settings,guide,editor};
+   let pages={closet,quests,lobby,match,select,stage:chooseStage,load:loadingScene,gacha,reveal,settings,guide,editor};
    if(pages[mode])pages[mode]();else battle(dt);
    if(now<until){slash(353,92,574,52,'#090f21ed',gold);label(notice,640,117,19,gold,'center')}
   }
  }
  requestAnimationFrame(frame)
 }
+// Decode only the two sets of combat sprites in use. Costume previews
+// keep their first sheet resident so they respond immediately to a tap.
+let battleLoaded=true;
+function loadArt(k){
+ if(img[k])return Promise.resolve();
+ return new Promise((res,rej)=>{
+  const im=new Image();
+  im.onload=()=>{img[k]=im;res()};im.onerror=()=>rej(Error(k));im.src=k+'.webp'
+ })
+}
+function prepareMatch(){
+ const names=new Set(selection.flatMap((id,i)=>[0,1,2].map(n=>(!i&&profile.worn[id]?'c':'a')+(id*3+n))));
+ if(typeof Image!=="undefined")for(const k of Object.keys(rects))if(!names.has(k)&&!(k[0]==='c'&&+k.slice(1)%3===0))delete img[k];
+ const missing=[...names].filter(k=>!img[k]);
+ battleLoaded=!missing.length;
+ if(!battleLoaded)Promise.all(missing.map(loadArt)).then(()=>battleLoaded=true).catch(e=>{go('lobby');toast('Error al cargar '+e.message)})
+}
 async function boot(){
  requestAnimationFrame(frame);
- const images=['duo','fuyu','splash','relics',...Object.keys(rects),'nocturne','sol'];
+ const images=['twins','frost','rift','duo','fuyu','relics',...roster.map((_,i)=>'c'+i*3),'nocturne','sol'];
  try{
-  await Promise.all([...images.map(k=>new Promise((res,rej)=>{let im=img[k]=new Image();im.onload=res;im.onerror=()=>rej(Error(k));im.src=k+'.webp'})),
+  await Promise.all([...images.map(loadArt),
    document.fonts.load('32px display').catch(()=>{}),document.fonts.load('32px label').catch(()=>{})]);
   loading=false;if(mode==='intro')opening()
  }catch(e){done();document.querySelector('main').textContent='No se pudo abrir el recurso '+e.message}

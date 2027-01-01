@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),{Fight,moves}=require('../game/engine.js'),fs=require('node:fs');
+const {test}=require('node:test'),assert=require('node:assert/strict'),{Fight,moves,WORLD,SPAN,motion}=require('../game/engine.js'),fs=require('node:fs');
 function close(id=0,dx=133){let f=new Fight(id,1-id);f.p[0].x=444;f.p[1].x=444+dx;return f}
 function advance(f,n,a={},b={}){for(let i=0;i<n;i++)f.step(a,b)}
 test('recursos instalables',()=>{
@@ -35,7 +35,7 @@ test('Wizz avanza y lanza. Gizz dispara a distancia o cruza',()=>{
 });
 test('súper requiere y consume una barra, nunca energía negativa',()=>{
  let f=close();advance(f,10,{U:true});assert.equal(f.p[0].attack,null);
- f=close();f.p[0].power=100;advance(f,45,{U:true});assert.equal(f.p[0].power,0);assert.equal(f.p[1].hp,718)
+ f=close();f.p[0].power=100;advance(f,90,{U:true});assert.equal(f.p[0].power,0);assert.equal(f.p[1].hp,693);assert.equal(f.p[0].combo,3)
 });
 test('esquiva invulnerable al inicio y salto con desplazamiento',()=>{
  let f=close();advance(f,10,{roll:true},{A:true});assert.equal(f.p[0].hp,1000);
@@ -49,10 +49,10 @@ test('tiempo, KO, empate, energía entre rondas y puntuación única',()=>{
 test('CPU en las tres dificultades y 60 duelos reproducibles',()=>{
  let seed=123,r=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  for(let i=0;i<60;i++){
-  let f=new Fight(i%3,Math.floor(i/3)%3,Math.floor(i/9)%3,r);
+  let f=new Fight(i%5,Math.floor(i/5)%5,Math.floor(i/20)%3,r);
   for(let k=0;k<5100&&f.winner===null;k++){
    f.step({x:k%40<35?f.p[0].facing:0,...(k%17===0?{[['S','D','A','R','U','C'][Math.floor(r()*6)]]:true}:{})});
-   for(let p of f.p)assert.ok(p.hp>=0&&p.hp<=1000&&p.x>=81&&p.x<=1199&&p.power>=0&&p.power<=300&&p.y>=0)
+   for(let p of f.p)assert.ok(p.hp>=0&&p.hp<=1000&&p.x>=81&&p.x<=WORLD-81&&p.power>=0&&p.power<=300&&p.y>=0)
   }
   assert.notEqual(f.winner,null);assert.ok(f.p.some(p=>p.hp<1000))
  }
@@ -67,8 +67,8 @@ test('Ladyfuyu dispara, asciende y se lanza en picada desde el aire',()=>{
  assert.equal(h.p[0].key,'airFan');assert.ok(h.p[0].vy<0);
  advance(h,34);assert.equal(h.p[1].hp,884);assert.equal(h.p[0].y,0)
 });
-test('seis combinaciones y tolerancia a toques en fotogramas adyacentes',()=>{
- for(const [pair,key] of Object.entries({AB:'roll',BC:'max',AC:'wS',BD:'wR',AD:'wU',CD:'blow'})){
+test('combinaciones sin botones de poderes y tolerancia a toques en fotogramas adyacentes',()=>{
+ for(const [pair,key] of Object.entries({AB:'roll',BC:'max',CD:'blow'})){
   for(let delay=0;delay<=2;delay++){
    const f=close(),p=f.p[0];p.power=200;
    advance(f,delay,{[pair[0]]:true});f.step({[pair[0]]:true,[pair[1]]:true},{});
@@ -83,7 +83,7 @@ test('MAX dura 480 pasos, consume una barra y no puede activarse dos veces',()=>
  advance(f,10);f.step({B:true,C:true},{});assert.equal(p.power,100);
  advance(f,478);assert.equal(p.max,0)
 });
-test('MAX 2 solo con Ladyfuyu, vida crítica, MAX y barra. Comando manual y atajo',()=>{
+test('MAX 2 solo con Ladyfuyu, vida crítica, MAX y barra. Comando manual y acción de CPU',()=>{
  for(const [id,hp,max,power] of [[1,250,200,100],[2,251,240,100],[2,200,0,100],[2,200,120,99]]){
   let f=new Fight(id,0);Object.assign(f.p[0],{hp,max,power});f.step({H:true},{});
   assert.equal(f.p[0].attack,null)
@@ -105,19 +105,56 @@ test('derribo con caída, recuperación e invulnerabilidad mientras está en el 
  for(const n of [25,26,39,27])assert.ok(poses.has(n))
 });
 test('escape de guardia consume una barra y el contraataque castiga la preparación',()=>{
- const f=close();advance(f,5,{A:true},{block:true});let q=f.p[1];q.power=100;advance(f,7,{}, {A:true,B:true});assert.ok(q.roll);assert.equal(q.power,0);
- const g=close();advance(g,5,{A:true},{D:true});assert.equal(g.p[1].hp,952)
+ const f=close();advance(f,6,{A:true},{block:true});let q=f.p[1];q.power=100;advance(f,8,{}, {A:true,B:true});assert.ok(q.roll);assert.equal(q.power,0);
+ const g=close();advance(g,6,{A:true},{D:true});assert.equal(g.p[1].hp,952)
 });
-test('archivos de voz, atlas de cada personaje y recursos de la versión Arcade',()=>{
+test('archivos de voz, 480 cuadros y recursos de Duels',()=>{
  const rects=JSON.parse(fs.readFileSync('game/rects.js','utf8').match(/\{[\s\S]*\}/)[0]);
- for(let i=0;i<9;i++){
-  const key='a'+i;assert.equal(rects[key].length,16);assert.ok(fs.statSync('game/'+key+'.webp').size>100000);
+ for(let i=0;i<30;i++){
+  const key=i>=15?'c'+(i-15):'a'+i;assert.equal(rects[key].length,16);assert.ok(fs.statSync('game/'+key+'.webp').size>100000);
   for(const [x,y,w,h] of rects[key]){
-   assert.ok(x>=0&&y>=0&&w>70&&h>70&&x+w<=(i<4?1254:1440)&&y+h<=(i<4?1254:1360))
+   assert.ok(x>=0&&y>=0&&w>70&&h>70&&x+w<=(key==='c7'?1600:1440)&&y+h<=1360)
   }
  }
- for(const file of ['fuyu.webp','relics.webp','splash.webp','controls.js'])assert.ok(fs.statSync('game/'+file).size>1000);
+ for(const file of ['fuyu.webp','relics.webp','splash.webp','controls.js','frost.webp','rift.webp','twins.webp'])assert.ok(fs.statSync('game/'+file).size>1000);
  for(const call of 'select stage one two final fight ko time win lose draw max hidden legend'.split(' ')){
   assert.equal(fs.readFileSync('game/voice/'+call+'.ogg').toString('ascii',0,4),'OggS')
  }
+});
+
+test('doble atrás, recuperación y límites del escenario panorámico',()=>{
+ const f=new Fight(3,4),[p,q]=f.p;
+ const start=p.x;
+ advance(f,1,{x:-1});advance(f,2);advance(f,8,{x:-1});
+ assert.ok(p.hop&&p.y>12&&p.x<start-50);advance(f,16);
+ assert.ok(!p.y&&!p.hop);
+ advance(f,220,{x:-1},{x:1});assert.equal(q.x-p.x,SPAN);
+ advance(f,420,{x:1},{x:1});assert.ok(q.x>WORLD-90);
+});
+test('gestos rápidos, ráfaga de abanicos y MAX con ambos lados y dos distancias',()=>{
+ for(const face of [-1,1])for(const dist of [135,482])for(const kind of ['A','AC','split']){
+  const f=new Fight(2,4),[p,q]=f.p;
+  p.facing=face;q.facing=-face;q.x=p.x+dist*face;p.power=200;
+  if(kind!=='A'){f.step({B:true,C:true},{});advance(f,11)}
+  const path=face===1?[2,3,6,3,2,6]:[2,1,4,5,2,4];
+  f.step({x:face,path,A:true,C:kind==='AC'},{});
+  if(kind==='split')f.step({x:face,A:true,C:true},{});
+  advance(f,170);
+  assert.equal(p.combo,kind==='A'?5:8);assert.equal(p.max,0);
+  assert.equal(p.power,kind==='A'?100:0);assert.equal(q.y,0)
+ }
+});
+test('segunda desesperación por personaje, sin reutilizar el comando',()=>{
+ for(const [id,path] of [[0,[2,6,2,4,2,6]],[1,[2,4,2,4]],[2,[2,6,2,4,2,6]],[3,[2,4,2,6]],[4,[2,4,2,4,2,6]]]){
+  const f=new Fight(id,0),[p,q]=f.p;p.power=200;q.x=p.x+150;
+  f.step({path,A:true},{});assert.equal(p.key,'wgfvi'[id]+'V');
+  advance(f,170);assert.ok(q.hp<1000);assert.equal(p.power,100);
+  f.step({A:true},{});assert.equal(p.key,'A')
+ }
+});
+test('Akira ralentiza y el efecto caduca. Wizz con capa atraviesa en corto',()=>{
+ let f=new Fight(4,0);f.step({path:[2,3,6],A:true},{});advance(f,55);
+ assert.ok(f.p[1].chill);advance(f,120);assert.equal(f.p[1].chill,0);
+ f=new Fight(3,0);f.p[1].x=f.p[0].x+134;f.step({path:[2,6],A:true},{});advance(f,18);
+ assert.ok(f.p[0].x>f.p[1].x&&f.p[1].hp<1000)
 });
