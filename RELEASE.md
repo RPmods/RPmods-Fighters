@@ -1,9 +1,8 @@
-# RPmods Fighters · Bloom 0.5.0
+# RPmods Fighters · Bloom 0.6.0
 
-- Nuevo lobby panorámico, cinco retratos grandes con gestos, selector con el traje en movimiento y conversaciones de entrada. Cada ganadora tiene una frase de victoria.
-- 240 cuadros nuevos de guardia, caminata y ataques A y C para los diez atuendos. Estelas, chispas y destellos distinguen golpes, bloqueos y guardias precisas.
-- La palanca conserva los toques breves y estabiliza las diagonales. Ajusta la zona muerta en Controles. Un botón mantenido ya no convierte un golpe posterior en una combinación accidental.
-- Pulsa atrás en los cuatro pasos previos al impacto para una guardia precisa. Ganas 15 de energía, conservas la barra de guardia y puedes actuar antes. Cubre abajo los barridos.
-- La CPU puede castigar una recuperación y responder a saltos. El fondo y los retratos se preparan una vez por escena o tamaño. Gráficos ligeros sigue disponible en Ajustes.
+- Las cinco peleadoras estrenan arte articulado para el traje base y el alternativo. El vestíbulo, la selección y el combate comparten estas ilustraciones.
+- Wizz prepara los puños, Gizz hace girar el bastón, Ladyfuyu abre los abanicos, Wizz con capa conjura y Akira saluda. Al confirmar, las dos rivales adoptan su pose final. Los ojos conservan el dibujo original durante toda la secuencia.
+- El paso de retirada empieza con el pie trasero. La rodilla se flexiona sobre el pie de apoyo y la guardia acompaña el cambio de dirección. Los golpes enlazan la preparación, el contacto y la recuperación.
+- La pantalla de carga prepara las piezas de combate según la calidad gráfica elegida. El paquete de Android deja fuera las hojas de animación antiguas.
 
-La APK de prueba del PR se instala por separado con su propio progreso. La publicación de Bloom usa el identificador habitual. Conserva tu instalación si Android indica que la firma es incompatible.
+La APK de prueba 0.6.0 se instala por separado y usa su propia partida. Conserva la instalación anterior para mantener tus datos.

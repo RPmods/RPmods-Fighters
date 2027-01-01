@@ -8,10 +8,10 @@ const media={play:async()=>{},pause(){},paused:true};
 let storage={},raf;
 const env=vm.createContext({console,document:{createElement:()=>createCanvas(1,1),querySelector:(s)=>s==='canvas'?canvas:media,getElementById:()=>({}),addEventListener:()=>{}},window:{},Audio:function(){return media},requestAnimationFrame:f=>raf=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v}});
 function run(js){return vm.runInContext(js,env)}
-for(const f of ['engine','rects','app','art','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
+for(const f of ['engine','atlas','app','art','actor','motion','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
 fs.mkdirSync('build/screens',{recursive:true});
 async function main(){
- for(const k of ['fitting','atrium',...run('portraits'),...run('stances'),...run('roster.flatMap((_,i)=>["walk"+i,"strike"+i])'),'frost','rift','relics',...Object.keys(run('rects')),'sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
+ for(const k of ['atrium',...run('portraits'),...run('actorSheets'),'gear','winter','frost','rift','relics','sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
  const snap=(name,js='')=>{
   run(js+';frame(last+17)');fs.writeFileSync('build/screens/'+name+'.jpg',canvas.toBuffer('image/jpeg',94))
  };
@@ -19,9 +19,9 @@ async function main(){
  const check=mode=>assert.equal(run('mode'),mode);
  snap('lobby',"loading=false;done();heroAge=1;now=2;profile.hero=0");
  tap(1001,611);check('match');snap('match','elapsed=1.1');
- run('elapsed=3.3;frame(last+16)');check('select');snap('select','elapsed=1');
+ run('elapsed=3.3;frame(last+16)');check('select');snap('select','elapsed=1;selectedAt=[now-1,now-1]');
  tap(188,640);tap(815,650);assert.equal(run('selection.join()'),'1,0');
- snap('select2');tap(560,639);check('stage');snap('stage');
+ snap('select2','selectedAt=[now-1.2,now-1.2]');tap(560,639);check('select');snap('lock','confirmedAt=now-.53');run('confirmedAt=now-.82;frame(last+17)');check('stage');snap('stage');
  tap(540,520);snap('stage2');tap(1010,599);check('load');snap('load');
  run('elapsed=3;frame(last+17)');check('dialog');snap('dialog','elapsed=1.8');tap(1100,615);check('ready');snap('ready');
  run('elapsed=3;frame(last+17)');check('fight');snap('fight');
@@ -50,8 +50,8 @@ async function main(){
    selection=[i,i];duel=new Fight(i,i);stage=i%4;go("fight");
    for(let worn of [false,true]){
     profile.worn[i]=worn;
-    for(let n=0;n<(i===2?80:48);n++){
-     const p=duel.p[0];p.stun=2;p.pose=n;
+    for(const key of ['A','B','C','D','lowD','airC','airBlow','blow',prefix[i]+'S',prefix[i]+'U']){
+     const p=duel.p[0];p.key=key;p.attack=moves[key];p.t=p.attack.start;
      fighter(p,0)
     }
    }
@@ -77,7 +77,7 @@ async function main(){
  assert.ok(run('!input().x&&!input().up&&!input().path.length'));
  for(let i=0;i<5;i++)for(let alt of [0,1]){
   run('selection=['+i+','+i+'];resetTraining();profile.worn['+i+']='+alt);
-  run('for(let k=0;k<8;k++)for(const kind of ["idle","walk","strike"])stance(selection[0],'+alt+',500,590,1,1,k,kind)');
+  run('for(let k=0;k<8;k++)previewActor(selection[0],'+alt+',500,490,2.2,1,k*.7,0)');
   run('duel.winner=1;go("result");elapsed=2.91;frame(last+16)');
   assert.ok(run('victories[selection[1]].length>20'))
  }

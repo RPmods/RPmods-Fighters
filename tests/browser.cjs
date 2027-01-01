@@ -96,10 +96,10 @@ const assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>profile.coins),before);
   await page.evaluate(()=>{practice=true;selection=[4,3];stage=3;go('load')});
   await state('fight');
-  assert.ok(await page.evaluate(()=>img.a14&&img.a11&&img.walk3&&img.strike4&&!img.a6&&!img.strike2));
+  assert.ok(await page.evaluate(()=>img.rig4&&img.rig3&&img.gear&&!img.walk3&&!img.a14));
   await page.evaluate(()=>{selection=[2,4];stage=0;go('load')});
   await state('fight');
-  assert.ok(await page.evaluate(()=>img.cr1&&img.cr2&&img.a14&&!img.a11));
+  assert.ok(await page.evaluate(()=>img.rig7&&img.rig4&&img.winter&&!img.cr1));
   await page.setViewportSize({width:1024,height:768});
   await page.waitForFunction(()=>bleedY>=119&&canvas.height===768);
   assert.ok(await page.evaluate(()=>defaultPad.every((_,i)=>{

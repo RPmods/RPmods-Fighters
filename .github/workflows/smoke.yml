@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      APP_ID: ${{ inputs.preview && 'games.rpmods.fighters.bloom.preview' || 'games.rpmods.fighters.bloom' }}
+      APP_ID: ${{ inputs.preview && 'games.rpmods.fighters.bloom.preview060' || 'games.rpmods.fighters.bloom' }}
     steps:
       - uses: actions/checkout@v4
         with:

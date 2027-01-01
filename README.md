@@ -10,13 +10,15 @@ Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Re
 
 **Práctica** muestra tus últimos comandos, recupera energía y restaura la vida de la rival al terminar el combo. Ladyfuyu empieza en vida crítica para probar su técnica oculta. No se entregan monedas ni victorias.
 
-## Bloom 0.5.0
+## Bloom 0.6.0
 
 ![Vestíbulo de Ladyfuyu](docs/lobby.jpg)
 
 La simulación de Android funciona en C++17 y avanza en pasos de 1/60 s. El contador de práctica distingue los FPS de presentación y los milisegundos por paso, incluyendo la llamada a JNI. En Ajustes, Gráficos permite reducir partículas y la resolución interna sin cambiar los tiempos de los ataques. El navegador usa la simulación JavaScript de referencia.
 
-Ladyfuyu tiene dos hojas adicionales por atuendo, con 32 poses para cada uno. Hay ocho dibujos de guardia, ocho de caminata y ocho de ataque de pie por cada uno de los diez atuendos. En la selección se ve el traje de combate en movimiento junto al retrato principal. Los retratos usan la apariencia clásica de cada luchadora. Las instrucciones de continuidad y pruebas están en [CONTINUAR.md](docs/CONTINUAR.md).
+Las cinco peleadoras y sus trajes alternativos estrenan ilustraciones articuladas. En la selección, espera unos segundos para ver la presentación de cada una. Al confirmar, ambas adoptan su pose de combate. En Práctica mantén atrás para ver el paso de retirada. El pie trasero inicia el movimiento y el delantero mantiene el apoyo hasta que cambia el peso. Los diálogos y los iconos conservan los retratos clásicos.
+
+Las instrucciones de continuidad y pruebas están en [CONTINUAR.md](docs/CONTINUAR.md).
 
 ![Conversación previa](docs/dialogo.jpg)
 
@@ -78,14 +80,14 @@ La primera invocación te da un traje para tu protagonista. Las siguientes tiene
 Se necesita Linux x64, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 27 o posterior, Node, g++, Bash, OpenSSL y zip. Define ANDROID_HOME y ejecuta desde la raíz del proyecto.
 
 ```sh
-node --test tests/engine.test.js
+node --test tests/engine.test.js tests/motion.test.cjs
 bash tools/native-test.sh
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
 CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
 bash tools/android.sh
 ```
 
-Con PREVIEW=1 o al compilar un PR, la APK de prueba usa el paquete separado games.rpmods.fighters.bloom.preview. Empieza con su propia partida y puede convivir con Bloom 0.4.0.
+Con PREVIEW=1 o al compilar un PR, la APK de prueba usa el paquete separado games.rpmods.fighters.bloom.preview060. Empieza con su propia partida y puede convivir con Bloom 0.5.0.
 
 El APK y SHA256SUMS se escriben en dist. GitHub Actions comprueba las propuestas y publica una versión preliminar cuando cambia VERSION en main. Al preparar otra entrega, incrementa también versionCode y versionName en el manifiesto y actualiza las notas y la versión visible.
 
