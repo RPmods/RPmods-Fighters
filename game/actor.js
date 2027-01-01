@@ -5,15 +5,16 @@ const DEG=Math.PI/180;
 const actorSheets=Array.from({length:10},(_,i)=>'rig'+i);
 const ease=u=>(u=clamp(u,0,1),u*u*(3-2*u));
 const lerp=(a,b,t)=>a+(b-a)*t;
-// Sample from prefiltered parts, keeping the master textures for close-ups.
-// The cache is bounded to avoid retaining every costume at multiple scales.
+// Prepare soft seams only once. The game never rescales a segment to reach
+// a moving target. The introduction uses a higher resolution than combat.
 const pieceCache=new Map();
 let mirrorTint=false;
 function combatTexture(){
- return typeof mode!=='undefined'&&['load','ready','fight','ko','pause'].includes(mode)
+ return typeof mode!=='undefined'&&(mode==='load'||mode==='ready'||mode==='fight'||mode==='ko'||mode==='pause')
 }
 function piece(sheet,idx){
- const scale=profile.quality?.46:.32;
+ const combat=combatTexture();
+ const scale=combat?(profile.quality?.44:.32):(profile.quality?.8:.55);
  const key=sheet+'-'+idx+'-'+scale+'-'+mirrorTint;
  const prev=pieceCache.get(key);if(prev)return prev;
  const [sx,sy,w,h]=atlas[sheet][idx];
@@ -22,14 +23,28 @@ function piece(sheet,idx){
  const g=tile.getContext('2d');g.imageSmoothingQuality='high';
  if(mirrorTint)g.filter="hue-rotate(153deg)";
  g.drawImage(img[sheet],sx,sy,w,h,0,0,tile.width,tile.height);
- if(pieceCache.size>32)pieceCache.delete(pieceCache.keys().next().value);
+ g.filter='none';
+ const b=bindingsArt[Number(sheet.slice(3))];
+ if(sheet.startsWith('rig')&&b){
+  // Feather the painted cut instead of showing a square cuff across the knee.
+  const thigh=idx===b.thigh[0],upper=idx===b.upper[0];
+  if(thigh||upper||idx===b.calf[0]||idx===b.lower[0]){
+   const mask=g.createLinearGradient(0,0,0,tile.height);
+   mask.addColorStop(0,'#0000');mask.addColorStop(thigh?.085:.067,'#000');
+   if(upper||thigh){
+    mask.addColorStop(thigh?.822:.81,'#000');mask.addColorStop(thigh?.952:.97,'#0000')
+   }
+   g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,tile.width,tile.height)
+  }
+ }
+ if(pieceCache.size>=30)pieceCache.delete(pieceCache.keys().next().value);
  pieceCache.set(key,tile);return tile
 }
 function stamp(sheet,idx,x,y,u,v,h,angle=0,wide=1){
  const [sx,sy,w,sh]=atlas[sheet][idx],width=w*h/sh*wide;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*DEG);
- if(combatTexture())ctx.drawImage(piece(sheet,idx),-u*width,-v*h,width,h);
- else ctx.drawImage(img[sheet],sx,sy,w,sh,-u*width,-v*h,width,h);
+ ctx.drawImage(piece(sheet,idx),-u*width,-v*h,width,h);
+
  ctx.restore()
 }
 // Register a painted link to its two attachment points. Art remains rigid
@@ -41,10 +56,10 @@ function link(sheet,reg,x,y,tx,ty,end=1){
  ctx.save();
  ctx.transform(X*dx+Y*dy*thickness,Y*dx-X*dy*thickness,
                X*dy-Y*dx*thickness,Y*dy+X*dx*thickness,x,y);
- if(combatTexture()){
+ {
   const tile=piece(sheet,idx);
   ctx.drawImage(tile,0,0,tile.width,tile.height*end,-w*u,-h*v,w,h*end)
- }else ctx.drawImage(img[sheet],sx,sy,w,h*end,-w*u,-h*v,w,h*end);
+ }
  ctx.restore()
 }
 function point(x,y,angle,length){
@@ -54,35 +69,58 @@ function socket(x,y,angle,u,v){
  const c=Math.cos(angle*DEG),s=Math.sin(angle*DEG);
  return [x+u*c-v*s,y+u*s+v*c]
 }
-function kneeOf(x,y,tx,ty,l1=84,l2=80){
- const dx=tx-x,dy=ty-y,d=Math.max(.01,Math.hypot(dx,dy));
- const r=clamp(d,Math.abs(l1-l2)+.01,l1+l2);
- const q=(r*r+l1*l1-l2*l2)/(2*r),bend=Math.sqrt(Math.max(0,l1*l1-q*q));
- return [x+(dx*q+dy*bend)/d,y+(dy*q-dx*bend)/d]
+// Both links have a constant length. Solve the hip height before the
+// ankle, so an impossible target cannot stretch a shin or move a planted foot.
+const THIGH=84,SHIN=80,REACH=THIGH+SHIN-.15;
+function heelOf(b){return SHIN*(1-b.calf[4])/(b.calf[4]-b.calf[2])}
+function floorHip(s,b,walking=false){
+ let y=s.y;
+ for(const lead of [false,true]){
+  const lift=lead?s.fl:s.rl,dx=lead?s.front-s.x-6:s.rear-s.x+12;
+  if(!walking&&lift>3)continue;
+  const limit=-lift-heelOf(b)-Math.sqrt(Math.max(1,REACH*REACH-dx*dx));
+  if(limit>y-3)y+=limit>=y+3?limit-y:((limit-y+3)**2)/12
+ }
+ return y
+}
+function limb(x,y,u,v,l1=THIGH,l2=SHIN,sign=1){
+ const dx=u-x,dy=dx===0&&v===y?1:v-y,d=Math.hypot(dx,dy);
+ const r=clamp(d,Math.abs(l1-l2)+.15,l1+l2-.15);
+ const a=x+dx*r/d,b=y+dy*r/d;
+ const q=(r*r+l1*l1-l2*l2)/(2*r),bend=sign*Math.sqrt(Math.max(0,l1*l1-q*q));
+ return [x+(dx*q+dy*bend)/d,y+(dy*q-dx*bend)/d,a,b]
 }
 function leg(sheet,b,x,y,foot,lift,tilt){
  const [idx,,v,ax,ay,width=1]=b.calf;
- const [sx,sy,w,h]=atlas[sheet][idx];
- const heelHeight=74*(1-ay)/(ay-v);
- const ankle=-lift-heelHeight;
- const [kx,ky]=kneeOf(x,y,foot,ankle);
- link(sheet,b.calf,kx,ky,foot,ankle,ay+.058);
+ const [,,w,h]=atlas[sheet][idx];
+ const heel=heelOf(b);
+ // The ankle carries the boot. Tilt only while the sole clears the ground.
+ tilt*=ease(lift/8);
+ const [kx,ky,px,py]=limb(x,y,foot,-lift-heel,THIGH,SHIN,1);
+ link(sheet,b.calf,kx,ky,px,py,ay+.055);
  link(sheet,b.thigh,x,y,kx,ky);
- // Boots pivot separately from the calf at the ankle. A planted sole
- // remains horizontal even while the knee bends above it.
- const line=ay-.064,H=heelHeight/(1-ay),W=H*w/h*width;
- ctx.save();ctx.translate(foot,ankle);ctx.rotate(tilt*DEG);
- if(combatTexture()){
-  const tile=piece(sheet,idx);
-  ctx.drawImage(tile,0,line*tile.height,tile.width,(1-line)*tile.height,-ax*W,(line-ay)*H,W,(1-line)*H)
- }else ctx.drawImage(img[sheet],sx,sy+line*h,w,(1-line)*h,-ax*W,(line-ay)*H,W,(1-line)*H);
+ const line=ay-.073,H=heel/(1-ay),W=H*w/h*width;
+ const tile=piece(sheet,idx);
+ ctx.save();ctx.translate(px,py);ctx.rotate(tilt*DEG);
+ ctx.drawImage(tile,0,line*tile.height,tile.width,(1-line)*tile.height,-ax*W,(line-ay)*H,W,(1-line)*H);
  ctx.restore()
 }
-function arm(sheet,b,id,front,sx,sy,angles,tool,fx){
- const [ex,ey]=point(sx,sy,angles[0],47);
- const [hx,hy]=point(ex,ey,angles[1],56);
- link(sheet,b.upper,sx,sy,ex,ey);
- if(id===1&&!front)stamp('gear',3,hx,hy,.50,.54,225,tool);
+// Gizz's rear hand is the staff pivot. The other hand slides along the
+// same shaft, releasing it during the flourishes and one-handed swings.
+function armEnds(x,y,angles){
+ const [ex,ey]=point(x,y,angles[0],47);
+ return [ex,ey,...point(ex,ey,angles[1],56)]
+}
+function staffGrip(x,y,rear,angle,distance){
+ const dx=Math.sin(angle*DEG),dy=-Math.cos(angle*DEG);
+ const rx=rear[2]-x,ry=rear[3]-y,along=rx*dx+ry*dy;
+ const room=Math.sqrt(Math.max(0,102**2-(rx*dy-ry*dx)**2));
+ const span=clamp(distance,-along-room,-along+room);
+ return limb(x,y,rear[2]+span*dx,rear[3]+span*dy,47,56,-1)
+}
+function arm(sheet,b,id,front,sx,sy,angles,tool,fx,solved){
+ const [ex,ey,hx,hy]=solved||armEnds(sx,sy,angles);
+ if(!(front&&id===1))link(sheet,b.upper,sx,sy,ex,ey);
  if(id===2){
   const left=sheet==='rig7'?1:2;
   stamp('gear',left,hx,hy,.5,.755,78,front?tool[1]:tool[0],tool[2])
@@ -101,7 +139,7 @@ function arm(sheet,b,id,front,sx,sy,angles,tool,fx){
 }
 function paintActor(id,alt,s){
  const n=id+(alt?5:0),sheet=actorSheets[n],b=bindingsArt[n];
- const x=s.x,y=s.y;
+ const x=s.x,y=floorHip(s,b);
  const [nx,ny]=socket(x,y,s.lean,0,-90);
  const [nearX,nearY]=socket(nx,ny,s.lean,b.shoulder[0],b.shoulder[1]);
  const [farX,farY]=socket(nx,ny,s.lean,b.shoulder[2],b.shoulder[3]);
@@ -112,22 +150,41 @@ function paintActor(id,alt,s){
  if(id===3)stamp(alt?'winter':'gear',0,nx,ny+12,.89,.074,178,s.cape||0,.91);
  leg(sheet,b,x+6,y,s.front,s.fl,s.ft);
  leg(sheet,b,x-12,y,s.rear,s.rl,s.rt);
- arm(sheet,b,id,true,farX,farY,s.far,s.tool,s.farFx);
+ const staff=id===1,hand=staff?armEnds(nearX,nearY,s.near):null;
+ let grip;
+ if(staff){
+  grip=armEnds(farX,farY,s.far);
+  if(s.grip>0){
+   const held=staffGrip(farX,farY,hand,s.tool,67);
+   grip=s.grip>=1?held:limb(farX,farY,lerp(grip[2],held[2],s.grip),lerp(grip[3],held[3],s.grip),47,56,-1)
+  }
+  link(sheet,b.upper,farX,farY,grip[0],grip[1])
+ }else arm(sheet,b,id,true,farX,farY,s.far,s.tool,s.farFx);
  link(sheet,[body,u,v,bx,by,bw],nx,ny,x,y);
  stamp(sheet,head,nx+ox,ny+oy,hu,hv,hh,s.head,hw);
- arm(sheet,b,id,false,nearX,nearY,s.near,s.tool,s.nearFx);
+ if(staff){
+  stamp('gear',3,hand[2],hand[3],.5,.545,246,s.tool);
+  arm(sheet,b,id,true,farX,farY,s.far,s.tool,s.farFx,grip)
+ }
+ arm(sheet,b,id,false,nearX,nearY,s.near,s.tool,s.nearFx,hand);
  ctx.restore()
 }
+// Lead foot, rear foot, pelvis, lean, gaze and wrist lines for each stance.
+const guards=[
+ [70,-61,-4,-166,7,-3,-22,138,37,153],
+ [54,-52,-10,-176,4,-5,-9,81,38,147],
+ [64,-54,-7,-170,4,-5,-39,93,46,145],
+ [72,-67,-2,-164,9,-3,-30,111,47,140],
+ [57,-54,-7,-174,1,-4,-13,116,36,154]
+];
 function restPose(id,t){
- const w=Math.sin(t*3.65+id*.78),u=Math.sin(t*3.65+id*.78-.54);
- const arms=[
-  [-25,129,38,154],[-24,100,41,155],[-36,94,47,146],
-  [-31,105,46,138],[-18,107,25,149]
- ][id];
- return {x:-3+w*1.6,y:-165+w*2.1,lean:6+w*1.5,head:1-u*1.6,
-  near:[arms[0]+w*3,arms[1]+u*3],far:[arms[2]-u*3,arms[3]-w*2],
-  front:75,fl:0,ft:0,rear:-76,rl:0,rt:0,cape:12+u*4,
-  tool:id===2?[-82+u*6,28+w*6,.85]:53+w*3}
+ const [front,rear,cx,cy,lean,head,a,b,c,d]=guards[id];
+ const phase=t*[4.55,3.5,3.27,3.85,2.9][id]+id*.78;
+ const w=Math.sin(phase),u=Math.sin(phase-.55);
+ return {x:cx+w*1.45,y:cy+w*1.72,lean:lean+w*1.14,head:head-u*1.5,
+  near:[a+w*2.8,b+u*2],far:[c-u*2.5,d-w*2.2],
+  front,fl:0,ft:0,rear,rl:0,rt:0,cape:9+u*3.6,grip:id===1?1:0,
+  tool:id===2?[-68+u*5,26+w*6,.89]:id===1?27+w*2.5:0}
 }
 function showActor(id,alt,s,x,y,scale,side){
  ctx.save();ctx.translate(x,y);ctx.scale(side*scale,scale);

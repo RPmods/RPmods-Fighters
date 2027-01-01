@@ -3,8 +3,8 @@ const fs=require('node:fs'),vm=require('node:vm');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const env=vm.createContext({});
 for(const n of ['engine','atlas','actor','motion'])vm.runInContext(fs.readFileSync('game/'+n+'.js','utf8'),env);
-const {atlas,bindingsArt,entries,restPose,travelPose,recordMovement,combatPose,introPose,moves,Fight,kneeOf}=
- vm.runInContext('({atlas,bindingsArt,entries,restPose,travelPose,recordMovement,combatPose,introPose,moves,Fight,kneeOf})',env);
+const {atlas,bindingsArt,entries,restPose,travelPose,recordMovement,combatPose,introPose,moves,Fight,halfStep,limb,heelOf,floorHip,armEnds,socket,staffGrip,retreatHop,guards}=
+ vm.runInContext('({atlas,bindingsArt,entries,restPose,travelPose,recordMovement,combatPose,introPose,moves,Fight,halfStep,limb,heelOf,floorHip,armEnds,socket,staffGrip,retreatHop,guards})',env);
 const near=(a,b,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,a+' versus '+b);
 function valid(pose){
  for(const v of Object.values(pose).flat())assert.ok(Number.isFinite(v));
@@ -22,11 +22,11 @@ test('las diez configuraciones tienen piezas y puntos de anclaje válidos',()=>{
 });
 test('retroceder mueve primero el pie trasero y conserva el apoyo delantero',()=>{
  for(const side of [1,-1])for(const direction of [1,-1])for(let id=0;id<5;id++){
-  const back=direction<0,D=back?31:35;
+  const back=direction<0,D=halfStep(direction,false,id);
   for(let d=0;d<=2*D;d+=.5){
-   const q=travelPose(restPose(id,0),direction,d,false),first=d<D;
+   const q=travelPose(restPose(id,0),direction,d,false,id),first=d<D;
    const fixed=back===first?'front':'rear';
-   const base=fixed==='front'?75:-76;
+   const base=restPose(id,0)[fixed];
    const footWorld=side*direction*d+side*q[fixed];
    near(footWorld,side*(base+(first?0:2*D*direction)));
    near(q[fixed==='front'?'fl':'rl'],0);
@@ -36,9 +36,9 @@ test('retroceder mueve primero el pie trasero y conserva el apoyo delantero',()=
 });
 test('los pasos mantienen ambas piernas dentro del alcance de sus articulaciones',()=>{
  for(const [index,b] of bindingsArt.entries()){
-  const [,,v,,ay]=b.calf,heel=74*(1-ay)/(ay-v);
+  const heel=heelOf(b);
   for(const dir of [-1,1,2])for(let d=0;d<88;d+=.5){
-   const q=travelPose(restPose(index%5,d/60),Math.sign(dir),d,dir===2);
+   const q=travelPose(restPose(index%5,d/60),Math.sign(dir),d,dir===2,index%5);
    assert.ok(Math.hypot(q.front-q.x-6,-q.fl-heel-q.y)<164);
    assert.ok(Math.hypot(q.rear-q.x+12,-q.rl-heel-q.y)<164)
   }
@@ -62,11 +62,11 @@ test('frenada progresiva y posición neutra en las dos orientaciones',()=>{
   for(let i=0;i<15;i++){
    const z=i<5?{x:-p.facing}:{};
    p.beforeX=p.x;f.step(side?{}:z,side?z:{});recordMovement(p);
-   if(i===4)assert.ok(p.motion.rear<-80);
-   if(i===5)assert.ok(p.motion.rear<-79);
+   if(i===4)assert.ok(p.motion.rear<guards[p.id][1]-6);
+   if(i===5)assert.ok(p.motion.rear<guards[p.id][1]-5);
    valid(p.motion)
   }
-  near(p.motion.rear,-76);near(p.motion.front,75);near(p.motion.fl,0);near(p.motion.rl,0)
+  near(p.motion.rear,guards[p.id][1]);near(p.motion.front,guards[p.id][0]);near(p.motion.fl,0);near(p.motion.rl,0)
  }
 });
 test('los ciclos de selección mueven ambos brazos y el torso, y enlazan sin salto',()=>{
@@ -84,7 +84,7 @@ test('los ciclos de selección mueven ambos brazos y el torso, y enlazan sin sal
 });
 test('la rodilla mantiene la longitud de los dos segmentos',()=>{
  for(let x=-86;x<=86;x+=2){
-  const [a,b]=kneeOf(0,-144,x,-27);
+  const [a,b]=limb(0,-144,x,-27);
   near(Math.hypot(a,b+144),84);near(Math.hypot(a-x,b+27),80)
  }
 });
@@ -98,4 +98,48 @@ test('todas las técnicas tienen preparación, contacto y recuperación válidos
    }
   }
  }
+})
+
+test('patadas y poses extremas no alargan los huesos en ningún traje',()=>{
+ for(const [n,b] of bindingsArt.entries()){
+  const id=n%5,p=new Fight(id,0).p[0];
+  for(const key of ['B','D','lowD','airDive','airBlow','airC','grab','gR','fH']){
+   p.key=key;p.attack=moves[key];
+   for(p.t=1;p.t<=p.attack.end;p.t++){
+    const q=combatPose(p,p.t/60,0),y=floorHip(q,b);
+    for(const [x,f,l] of [[q.x+6,q.front,q.fl],[q.x-12,q.rear,q.rl]]){
+     const [u,v,r,s]=limb(x,y,f,-heelOf(b)-l);
+     near(Math.hypot(u-x,v-y),84);near(Math.hypot(u-r,v-s),80)
+    }
+   }
+  }
+ }
+});
+test('ambas manos de Gizz sujetan el mismo eje en guardia, retirada y presentación',()=>{
+ for(const b of [bindingsArt[1],bindingsArt[6]])for(let j=0;j<380;j++){
+  for(const q of [introPose(1,j/60),travelPose(restPose(1,j/60),-1,j,false,1),restPose(1,j/60)]){
+   if(q.grip<1)continue;
+   const [x,y]=socket(q.x,q.y,q.lean,0,-90);
+   const a=socket(x,y,q.lean,...b.shoulder.slice(0,2)),c=socket(x,y,q.lean,...b.shoulder.slice(2));
+   const hand=armEnds(...a,q.near);
+   const [ex,ey,hx,hy]=staffGrip(...c,hand,q.tool,67);
+   near(Math.hypot(ex-c[0],ey-c[1]),47);near(Math.hypot(hx-ex,hy-ey),56);
+   const theta=q.tool*Math.PI/180;
+   near((hx-hand[2])*Math.cos(theta)+(hy-hand[3])*Math.sin(theta),0);
+   assert.ok(Math.hypot(hx-hand[2],hy-hand[3])>32)
+  }
+ }
+});
+test('cinco retiradas y cinco saltos diferentes, giro al cambiar de lado',()=>{
+ const walk=new Set(),hop=new Set();
+ for(let id=0;id<5;id++){
+  const pose=travelPose(restPose(id,0),-1,halfStep(-1,false,id)/2,false,id);
+  walk.add([pose.lean,pose.rl,pose.near[1]].join());
+  for(let i=1;i<=20;i++){
+   const q=retreatHop(restPose(id,0),{id,hop:i});valid(q);
+   if(i===10)hop.add([q.fl,q.rl].join());
+   if(i===1||i===20){near(q.fl,0);near(q.rl,0)}
+  }
+ }
+ assert.equal(walk.size,5);assert.equal(hop.size,5)
 })

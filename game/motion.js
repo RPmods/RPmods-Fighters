@@ -14,16 +14,21 @@ const entries=[
  [4.04,6,3,-5,-19,145,47,128,0,.72],
  [4.91,0,1,2,-22,135,33,156,0,.12],
  [5.85,-10,-15,-6,-16,5,11,31,0,0]],
- [ // Gizz sweeps her staff out, spins it through her hand, then plants it.
- [0,-6,-8,-5,-37,58,16,82,96,0],
- [.66,8,6,1,8,78,31,133,45,.4],
- [1.42,-2,3,-7,17,86,18,155,7,.12],
- [2,-5,-2,-10,-8,92,30,137,34,0],
- [2.93,4,7,3,15,91,16,126,412,.85],
- [3.32,2,2,-2,-19,100,45,146,411,.3],
- [4.14,-4,-1,-7,-24,97,35,153,423,0],
- [5.15,8,4,-2,-19,111,45,141,403,.4],
- [6.22,-6,-8,-5,-37,58,16,82,456,0]],
+ [ // Two-handed salute, release, one-handed windmill and catch.
+ [0,-3,-3,-5,-12,78,22,127,38,0],
+ [.47,3,1,-9,-4,84,29,137,26,.12],
+ [1.13,8,5,-1,5,97,46,146,21,.58],
+ [1.56,7,4,-2,8,92,50,142,32,.17],
+ [1.98,-3,-2,-7,1,79,54,128,66,.32],
+ [2.24,-7,-4,-8,12,78,49,116,125,.72],
+ [2.51,-8,-3,-6,15,82,33,126,251,1],
+ [2.76,-7,2,-2,10,92,29,147,353,.75],
+ [3.13,3,6,3,10,99,39,150,417,.32],
+ [3.72,1,3,-1,-8,87,36,139,393,.1],
+ [4.54,-7,-5,-7,-13,73,22,116,383,0],
+ [5.12,-8,-6,-7,-13,74,18,109,386,.05],
+ [5.83,-5,-4,-5,-11,79,28,119,399,.3],
+ [6.22,-3,-3,-5,-12,78,22,127,398,0]],
  [ // Ladyfuyu opens two fans and frames her face before sweeping outward.
  [0,-3,2,9,-27,28,12,30,-54,.12],
  [.74,-8,-4,0,-35,102,22,129,-86,0],
@@ -53,15 +58,26 @@ const entries=[
  [4.54,3,-6,-2,-25,98,28,117,0,0],
  [5.6,-5,1,10,-10,42,10,21,0,0]]
 ];
+// Piecewise cubic interpolation carries velocity through keys without
+// overshooting joint limits or snapping backwards on a staff rotation.
+function curveValue(keys,j,time,i){
+ const a=keys[j-1],b=keys[j],left=keys[j-2],right=keys[j+1];
+ const dt=b[0]-a[0],u=clamp((time-a[0])/dt,0,1),s=(b[i]-a[i])/dt;
+ const tangent=(x,y)=>x*y<=0?0:2*x*y/(x+y);
+ const m=left?tangent((a[i]-left[i])/(a[0]-left[0]),s):0;
+ const n=right?tangent(s,(right[i]-b[i])/(right[0]-b[0])):0;
+ return lerp(a[i],b[i],ease(u))+u*(1-u)*dt*((1-u)*m-u*n)
+}
 function introPose(id,t,lock=0){
- const frames=entries[id],time=t%frames[frames.length-1][0];
+ const frames=entries[id],period=frames[frames.length-1][0],time=t%period;
  let j=1;while(j<frames.length-1&&time>frames[j][0])j++;
- const a=frames[j-1],b=frames[j],k=ease((time-a[0])/(b[0]-a[0]));
- const at=i=>lerp(a[i],b[i],k);
+ const at=i=>curveValue(frames,j,time,i);
  const s=restPose(id,t),w=Math.sin(t*3.2),wave=Math.sin(t*2.8-.63);
  s.x+=at(1);s.lean=at(2)+w*1.2;s.head=at(3)+wave*1.65;
  s.near=[at(4)+w,at(5)+wave*2];s.far=[at(6)+wave,at(7)-w*2];
- if(id===1)s.tool=at(8);
+ if(id===1){
+  s.tool=at(8);s.grip=1-ease((time-1.45)/.52)+ease((time-3.14)/.62)
+ }
  if(id===2)s.tool=[at(8),36+wave*16,.9-.78*Math.pow(Math.max(0,1-Math.min(time,6-time)),2)];
  if(id===3)s.cape=at(8)+w*5;
  s.nearFx=at(9);s.farFx=at(9)*.6;
@@ -73,7 +89,7 @@ function introPose(id,t,lock=0){
   s.x=lerp(s.x,fin[0],p);s.lean=lerp(s.lean,fin[1],p);s.head=lerp(s.head,fin[2],p);
   s.near=s.near.map((v,i)=>lerp(v,fin[i+3],p));s.far=s.far.map((v,i)=>lerp(v,fin[i+5],p));
   s.farFx=p;s.nearFx=.7*p;
-  if(id===1)s.tool=lerp(s.tool,47+360*Math.round((s.tool-47)/360),p);
+  if(id===1){s.tool=lerp(s.tool,31+360*Math.round((s.tool-31)/360),p);s.grip=lerp(s.grip,1,p)}
   if(id===2)s.tool=[lerp(s.tool[0],-76,p),lerp(s.tool[1],46,p),lerp(s.tool[2],1,p)];
   s.cape=lerp(s.cape,37,p)
  }
@@ -83,52 +99,82 @@ function previewActor(id,alt,x,base,scale,dir,age,lock){
  const enter=ease(age/.38),accent=lock?Math.sin(Math.PI*clamp(lock/.76,0,1)):0;
  const s=introPose(id,age,lock);
  // The upper body stays framed while the feet move in combat space.
- const z=scale*(1+.055*accent);
- showActor(id,alt,s,x-dir*(1-enter)*118,base+z*165,z,dir)
+ const z=scale;
+ showActor(id,alt,s,x-dir*(1-enter)*118,base+z*(-guards[id][3])-5*accent,z,dir)
 }
 
 // Starting in a neutral stance, the foot in the direction of travel
 // steps first. The support foot cancels the root displacement exactly.
-function halfStep(direction,running){return running?42:direction<0?31:35}
-function travelPose(s,direction,distance,running){
- const back=direction<0,half=halfStep(direction,running);
+// Each retreat has its own stride, heel clearance, stance and prop follow.
+// The free foot travels 2 * half, while the support foot cancels root motion.
+const retreats=[
+ // half, lift, sink, lean, head, wrist lines, toe pitch
+ [36,12,6,  0,-6,-16,143,38,153,13], // Wizz, compact boxing shuffle
+ [39,14,4, -4,-5, -5, 82,40,147,16], // Gizz, shift hips then draw the staff
+ [34,16,5, -2,-6,-40, 94,47,148,19], // Ladyfuyu, toe first and fans closing
+ [41, 9,9,  6,-8,-26,117,60,117, 9], // hood, low sweeping retreat
+ [32, 8,3, -6,-4,-11,118,45,133, 7]  // Akira, measured fencing step
+];
+function halfStep(direction,running,id=0){return running?45:direction<0?retreats[id][0]:36}
+function travelPose(s,direction,distance,running,id=0){
+ const back=direction<0,half=halfStep(direction,running,id);
  const phase=(distance/half)%2,second=phase>=1,t=phase%1;
- const advance=direction*half;
- const a=advance*(second?1-t:2*ease(t)-t);
- const b=advance*(second?2*ease(t)-1-t:-t);
- s.rear+=back?a:b;s.front+=back?b:a;
- const lift=Math.sin(t*Math.PI)**2;
- const movingFront=back===second;
- const height=lift*(running?23:back?11:14);
- const flex=lift*(second?14:-11)*direction;
- if(movingFront){s.fl=height;s.ft=flex}else{s.rl=height;s.rt=flex}
+ const [,height,sink,lean,head,a,b,c,d,pitch]=retreats[id];
+ // Small differences in heel release and toe contact are part of the style.
+ const arc=t+(back?[.03,-.03,-.075,.065,-.045][id]:0)*Math.sin(Math.PI*t);
+ const lift=Math.sin(Math.PI*arc)**2;
  const weight=Math.sin(phase*Math.PI),spread=Math.sin(phase*Math.PI*.5)**2;
- // A retreat is a guarded, short shuffle, chest angled away from the punch.
- s.y+=(running?8:back?6:5)+spread*(running?15:back?9:12)-lift*1.5;
- s.x+=direction*(running?8:4)+weight*(back?2.5:4);
- // As the stance widens, let the hips trail the leading foot. Limit
- // extension before the knees straighten even in the lowest heels.
- if(back)s.x+=spread*6;
- const reach=(dx,lift)=>-23.8-lift-Math.sqrt(Math.max(0,162**2-dx*dx));
- const drop=Math.max(reach(s.front-s.x-6,s.fl),reach(s.rear-s.x+12,s.rl))-s.y;
- if(drop>-4)s.y+=drop>=4?drop:(drop+4)**2/16;
- s.lean+=(back?-11:running?22:6)+weight*(back?1.35:2);
- s.head+=back?5:running?8:1;
+ const advance=direction*half;
+ const freeStep=advance*(2*ease(arc)-t-(second?1:0));
+ const support=advance*((second?1:0)-t);
+ const front=back===second;
+ s.front+=front?freeStep:support;s.rear+=front?support:freeStep;
+ const high=lift*(running?26:back?height:14);
+ const flex=lift*Math.cos(Math.PI*arc)*(back?pitch:running?-36:-19);
+ if(front){s.fl=high;s.ft=flex}else{s.rl=high;s.rt=flex}
+ s.y+=(running?9:back?sink:4)+spread*(running?11:back?5:8)-lift*(id===0?3:1.2);
+ s.x+=direction*(running?10:back?2:4)+weight*(id===1?5:3);
  if(back){
-  s.near=[-12+weight*4,148+weight*4];s.far=[29-weight*4,164-weight*3];
-  s.cape-=9;
+  s.x+=spread*5;
+  s.lean=lean+weight*(id===3?3.2:1.8);s.head=head-1.7*weight;
+  s.near=[a+weight*3,b+2*weight];s.far=[c-3*weight,d-weight*4];
+  if(id===1){s.tool=22+7*spread-3*weight;s.near[1]-=8*spread}
+  if(id===2){s.tool=[-54+weight*13,24-16*spread,.93-.23*spread];s.far[0]+=10*lift}
+  if(id===3){s.cape=-16+Math.sin(phase*Math.PI-.83)*7;s.far[1]+=7*spread}
+  if(id===4){s.far[1]+=weight*8;s.near[0]+=spread*9}
  }else{
-  const v=running?27:10;
-  s.near[0]+=v*weight-(running?17:0);s.near[1]-=running?52:5;
+  const v=running?24:9;
+  s.lean+=running?19:6;s.head+=running?5:-2;
+  s.near[0]+=v*weight-(running?17:0);s.near[1]-=running?48:5;
   s.far[0]-=v*weight;s.far[1]-=running?30:8;
+  if(id===1){s.grip=running?0:1;s.tool+=running?42:weight*5}
   s.cape+=running?25:9
  }
+ s.y=floorHip(s,bindingsArt[id],true);
+ return s
+}
+// The simulation sets the arc and vulnerability. Animate the takeoff, tuck,
+// extension and impact inside the existing 20 ticks, with a separate landing.
+function retreatHop(s,p){
+ const id=p.id,u=clamp((20-p.hop)/20,0,1);
+ const tuck=ease(u/.36)*(1-ease((u-.49)/.34));
+ const land=ease((u-.67)/.15)*(1-ease((u-.82)/.18));
+ const coil=Math.sin(Math.PI*clamp(u/.22,0,1));
+ const style=[[44,72,-12],[71,40,-7],[53,81,-4],[32,64,14],[38,49,-10]][id];
+ s.rl=tuck*style[0];s.fl=tuck*style[1];
+ s.rt=26*tuck;s.ft=18*tuck;
+ s.rear+=tuck*22;s.front-=tuck*25;
+ s.y+=land*16+coil*8;s.lean+=style[2]*tuck+land*8;
+ s.head-=5*tuck;s.cape+=-24*tuck+7*land;
+ s.x-=tuck*9;s.near[1]+=10*tuck;s.far[0]+=15*tuck;
+ if(id===1){s.tool+=tuck*34;s.near[1]+=9*tuck}
+ if(id===2)s.tool=[-56-38*tuck,28+38*tuck,.94];
  return s
 }
 function mixPose(a,b,t){
  if(!a||t>=1)return b;if(t<=0)return a;
  const out={};
- for(const key of ['x','y','lean','head','front','rear','fl','rl','ft','rt','cape','spin','pivotX','nearFx','farFx']){
+ for(const key of ['x','y','lean','head','front','rear','fl','rl','ft','rt','cape','spin','pivotX','nearFx','farFx','grip']){
   out[key]=lerp(a[key]||0,b[key]||0,t)
  }
  out.center=lerp(a.center??-146,b.center??-146,t);
@@ -174,7 +220,7 @@ function strikePose(s,p){
   s.ft=lerp(s.ft,low?5:dive?33:-63,hit);
   s.rear+=38*hit;
   s.lean-=(low?36:dive?8:51)*hit;s.x-=hit*16;
-  s.near=[-27-44*hit,122-hit*56];s.far=[31,153-hit*12];
+  s.grip=0;s.near=[-27-44*hit,122-hit*56];s.far=[31,153-hit*12];
   if(dive){s.y+=hit*18;s.rl=89;s.rear=-86;s.lean+=7}
  }else{
   const drive=(k==='C'||multi||m.level>=3)&&!m.grab;
@@ -188,7 +234,11 @@ function strikePose(s,p){
   else s.near=[-23-12*hit,129-9*hit];
   if(rise){s.lean-=23*hit;s.head-=17*hit;s.fl+=hit*38}
   if(k==='grab'){s.near=[-12+89*hit,123-26*hit];s.far=[40+32*hit,140-32*hit]}
-  if(p.id===1)s.tool=lerp(s.tool-49*load,96,hit);
+  if(p.id===1){
+   // Aim the tip slightly down so it clears her eyes on extension.
+   s.grip=0;s.tool=lerp(s.tool+15*load,rise?32:low?115:101,hit);
+   if(!near){s.near=[-20+47*hit,86+hit*3];s.far=[38+49*hit,140-49*hit]}
+  }
   if(p.id===2)s.tool=[-96+172*hit,40+53*hit,.96];
   if(m.level>2){s.nearFx=near?hit:0;s.farFx=near?0:hit}
  }
@@ -199,38 +249,42 @@ function combatPose(p,clock,distance){
  if(p.fall||p.wakeup){
   const v=p.wakeup?ease(p.wakeup/7):p.y?ease((12-p.vy)/18):1;
   s.spin=-88*v;s.center=-146+115*v;s.pivotX=-24*v;
-  s.near=[-13,63];s.far=[13,27];s.head=-13;
+  s.grip=0;s.near=[-13,63];s.far=[13,27];s.head=-13;
   s.rear=-46;s.front=24;s.fl=14;s.rl=3;
   return s
  }
  if(p.stun){
   const a=.34+.66*ease(p.recoil/9);
-  s.lean-=29*a;s.x-=14*a;s.y+=14*a;s.head-=21*a;
-  s.near=[-20-27*a,115-70*a];s.far=[24+11*a,135-76*a];s.cape+=22*a;
+  const [lean,drop,head,reach]=[[26,16,22,13],[19,11,17,16],[23,14,16,19],[31,20,20,11],[16,10,14,9]][p.id];
+  s.lean-=lean*a;s.x-=reach*a;s.y+=drop*a;s.head-=head*a;
+  s.grip=0;s.near=[-20-27*a,115-70*a];s.far=[24+11*a,135-76*a];s.cape+=22*a;
+  if(p.id===1){s.tool=30+57*a;s.near=[-23,90-a*31]}
+  if(p.id===2)s.tool=[-76-44*a,39+47*a,.88-.19*a];
   return s
  }
  if(p.roll){
   const u=clamp((24-p.roll)/24,0,1),dip=Math.sin(Math.PI*u);
   s.spin=360*ease(u)*(p.rollDir||p.facing)*p.facing;
   s.center=-146+62*dip;s.rear=-51;s.front=49;s.rl=65*dip;s.fl=56*dip;
-  s.lean+=48*dip;s.head+=17*dip;s.near=[0,165];s.far=[31,160];
+  s.lean+=48*dip;s.head+=17*dip;s.grip=0;s.near=[0,165];s.far=[31,160];
   return s
  }
  if(p.attack)return strikePose(s,p);
- if(p.y>0||p.hop||p.vy){
+ if(p.hop)return retreatHop(s,p);
+ if(p.y>0||p.vy){
   const lift=clamp((p.y+Math.abs(p.vy)*3)/95,0,1);
   s.rear=-58;s.front=51;s.rl=lift*53;s.fl=lift*87;
-  s.rt=lift*48;s.ft=lift*21;s.lean+=p.hop?-18:lift*11;
-  s.near=[-52,68];s.far=[54,149];s.cape+=lift*24;
+  s.rt=lift*48;s.ft=lift*21;s.lean+=lift*11;
+  s.grip=0;s.near=[-52,68];s.far=[54,149];s.cape+=lift*24;
   return s
  }
- if(p.walk&&!p.guard&&!p.duck)return travelPose(s,p.walk*p.facing,distance,p.run||p.prev.run);
+ if(p.walk&&!p.guard&&!p.duck)return travelPose(s,p.walk*p.facing,distance,p.run||p.prev.run,p.id);
  if(p.land)s.y+=p.land*2.3;
  if(p.duck){s.y+=64;s.lean+=15;s.rear+=35;s.front-=8;s.head-=5}
  if(p.guard||p.block){
   const recoil=clamp(p.guard/12,0,1);
   s.x-=9+6*recoil;s.lean-=7+4*recoil;s.head+=7;
-  s.near=[11,164];s.far=[39,181];s.y+=8;s.cape+=7;
+  s.grip=0;s.near=[11,164];s.far=[39,181];s.y+=8;s.cape+=7;
   if(p.id===2)s.tool=[-12,5,1]
  }
  return s
@@ -239,7 +293,7 @@ function recordMovement(p){
  const dx=p.x-p.beforeX,dir=p.walk*p.facing;
  // A reversal retraces the unfinished step with the same foot in the air.
  // Convert the phase when the stride length changes (e.g. walk to run).
- const stride=halfStep(dir,p.run||p.prev.run);
+ const stride=halfStep(dir,p.run||p.prev.run,p.id);
  let distance=0;
  if(dir&&p.stepDir){
   const oldPhase=(p.stepDistance/p.stepHalf)%2;
@@ -251,13 +305,13 @@ function recordMovement(p){
  let previous=p.motion||restPose(p.id,p.animTime);
  // Ease changes of state, never delay the active contact pose.
  const state=p.fall?'fall':p.roll?'roll':p.stun?'stun':p.guard?'guard':p.attack?p.key:
-  p.hop||p.y||p.vy?'air':p.duck?'duck':dir?'walk'+dir:'rest';
+  p.hop?'hop':p.y||p.vy?'air':p.duck?'duck':dir?'walk'+dir:'rest';
  if(p.motionState!==state){
   if(Math.abs(previous.spin)>270&&state!=='roll')previous={...previous,spin:previous.spin-360*Math.sign(previous.spin)};
   p.settle=p.motionState?.startsWith('walk')&&state==='rest';
   p.startWalk=dir&&(!p.motionState||p.motionState==='rest'||p.motionState.startsWith('walk'));
   p.motionState=state;p.fromPose=previous;p.blend=0;
-  p.blendTicks=p.attack?Math.min(4,p.attack.start-1):p.stun||p.guard?2:p.roll?1:p.settle?9:6;
+  p.blendTicks=p.attack?Math.min(4,p.attack.start-1):p.stun||p.guard?2:p.roll?1:p.hop?3:p.settle?9:6;
  }
  p.blend=(p.blend||0)+1;
  p.prevMotion=previous;
