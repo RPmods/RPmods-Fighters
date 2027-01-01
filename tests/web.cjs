@@ -23,7 +23,8 @@ async function test(browser,url,mobile){
  const errors=[];
  page.setDefaultTimeout(20000);
  page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
- page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+ page.on('console',m=>{if(m.type()==='error')console.error(m.text())});
+ page.on('response',r=>{if(r.status()>=400){errors.push(r.url());console.error(r.status(),r.url())}});
  const state=async name=>{
   await page.waitForFunction(v=>mode===v&&!loading&&zones.length>0,name);
   console.log('OK',mobile?'táctil':'teclado',name)
@@ -32,10 +33,11 @@ async function test(browser,url,mobile){
  const shot=name=>page.screenshot({path:'build/web/'+name+'.jpg',quality:88});
  await page.goto(url);
  await page.waitForSelector('#begin:enabled');
+ assert.deepEqual(errors,[]);
  assert.equal(await page.textContent('#begin'),'INICIAR');
  assert.equal(await page.evaluate(()=>nativeTick===null&&loading&&music.paused),true);
  if(mobile){
-  await page.tap('#begin');
+  await shot('vertical');await page.tap('#begin');
   assert.equal(await page.isVisible('#cover'),true);
   await page.setViewportSize({width:1280,height:720});
   await page.waitForFunction(()=>!matchMedia('(orientation: portrait)').matches);

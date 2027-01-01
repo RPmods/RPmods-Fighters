@@ -17,7 +17,7 @@ const assets=[
  ...scripts,'intro.mp4','dusk.ogg','label.ttf','title.ttf',
  'barlow-condensed-LICENSE.txt','dm-sans-LICENSE.txt',
  ...series('hero',5),...series('rig',10),
- ...['gear','winter','frost','rift','nocturne','sol','atrium','splash'].map(k=>k+'.webp'),
+ ...['gear','winter','frost','rift','nocturne','sol','atrium','relics','splash'].map(k=>k+'.webp'),
  ...fs.readdirSync(path.join(game,'voice')).filter(k=>/^[a-z0-9_-]+\.ogg$/.test(k)).map(k=>'voice/'+k)
 ];
 fs.rmSync(out,{recursive:true,force:true});
