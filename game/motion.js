@@ -5,14 +5,19 @@
 const entries=[
  [ // Wizz touches her fists together, winds up and sets her guard.
  [0,-10,-15,-6,-16,5,11,31,0,0],
+ [.27,-9,-9,4,-24,52,25,86,0,.06],
  [.55,-5,0,9,-13,103,29,148,0,.2],
  [1.08,0,6,5,-9,138,21,157,0,.85],
  [1.4,1,9,6,-13,145,19,157,0,1],
+ [1.57,-2,6,2,-25,137,28,150,0,.83],
  [1.9,10,9,-1,-43,96,50,138,0,.38],
+ [2.22,6,5,-6,-39,101,43,147,0,.11],
  [2.9,4,3,-6,-27,122,28,166,0,0],
  [3.52,-6,-6,-12,-48,108,35,149,0,.14],
+ [3.78,-4,-3,-9,-37,117,50,127,0,.31],
  [4.04,6,3,-5,-19,145,47,128,0,.72],
  [4.91,0,1,2,-22,135,33,156,0,.12],
+ [5.42,-6,-10,1,-31,68,28,89,0,0],
  [5.85,-10,-15,-6,-16,5,11,31,0,0]],
  [ // Two-handed salute, release, one-handed windmill and catch.
  [0,-3,-3,-5,-12,78,22,127,38,0],
@@ -31,31 +36,47 @@ const entries=[
  [6.22,-3,-3,-5,-12,78,22,127,398,0]],
  [ // Ladyfuyu opens two fans and frames her face before sweeping outward.
  [0,-3,2,9,-27,28,12,30,-54,.12],
+ [.36,-7,-3,5,-44,62,26,93,-93,.04],
  [.74,-8,-4,0,-35,102,22,129,-86,0],
- [1.34,-2,1,-5,-28,110,33,144,-56,.2],
- [1.63,4,5,-11,-32,108,48,147,-37,.58],
+ [1.08,-6,-2,-3,-39,101,27,137,-72,.12],
+ [1.34,-2,1,-5,-36,100,33,144,-66,.2],
+ [1.63,4,5,-11,-37,99,48,147,-58,.58],
+ [2.03,8,4,-9,-45,90,70,115,-72,.94],
  [2.5,2,0,-7,-53,68,56,111,-91,.2],
  [3.31,-3,-3,-4,-47,83,39,153,-116,0],
+ [3.87,-6,1,0,-37,105,48,144,-83,.27],
  [4.14,-1,5,6,-25,105,64,119,-74,.55],
  [5.17,4,-1,-5,-38,81,35,109,-86,.2],
+ [5.62,1,1,1,-42,60,26,55,-76,.11],
  [6,-3,2,9,-27,28,12,30,-54,.12]],
  [ // Hooded Wizz draws her cloak in, then casts from the rear shoulder.
  [0,-8,0,12,-14,112,7,52,5,0],
+ [.35,-9,-1,10,-20,110,10,59,1,.04],
  [.78,-4,2,0,-18,126,21,92,13,.1],
  [1.54,4,-5,-11,-2,133,41,135,28,.44],
+ [1.75,1,-7,-10,-18,111,47,133,26,.64],
  [2,8,8,-2,-59,57,73,122,43,1],
+ [2.27,9,9,1,-61,52,70,129,51,.76],
  [2.98,3,6,4,-49,42,51,160,25,.45],
  [3.71,-8,0,8,-32,86,47,137,13,0],
+ [4.06,-7,-2,6,-39,93,33,130,7,.06],
  [4.41,0,-3,1,-43,109,29,122,17,.1],
+ [4.95,-3,-3,6,-22,116,22,92,14,.05],
  [5.46,-8,0,12,-14,112,7,52,5,0]],
  [ // Akira brings a gloved hand to her cap, then gives the order.
  [0,-5,1,10,-10,42,10,21,0,0],
+ [.3,-3,-2,8,-14,91,5,22,0,0],
  [.5,-2,-4,5,3,133,7,28,0,0],
+ [.82,0,-2,1,54,157,12,41,0,.06],
  [1.03,2,-1,-3,91,173,16,60,0,.23],
  [1.61,5,-3,-8,89,175,32,105,0,.1],
+ [1.88,2,0,-7,56,142,49,122,0,.32],
  [2.23,1,5,-2,-24,109,72,114,0,.84],
+ [2.53,0,5,-3,-29,99,72,109,0,1],
  [3.23,-5,2,-5,-27,87,44,147,0,.33],
+ [3.82,-1,-3,-3,-23,98,36,145,0,.13],
  [4.54,3,-6,-2,-25,98,28,117,0,0],
+ [5.14,-1,-2,6,-22,74,21,76,0,0],
  [5.6,-5,1,10,-10,42,10,21,0,0]]
 ];
 // Piecewise cubic interpolation carries velocity through keys without
@@ -100,7 +121,10 @@ function previewActor(id,alt,x,base,scale,dir,age,lock){
  const s=introPose(id,age,lock);
  // The upper body stays framed while the feet move in combat space.
  const z=scale;
- showActor(id,alt,s,x-dir*(1-enter)*118,base+z*(-guards[id][3])-5*accent,z,dir)
+ ctx.save();ctx.translate(x-dir*(1-enter)*118,base-z*guards[id][3]-5*accent);
+ ctx.scale(dir*z,z);
+ paintActor(id,alt,s);signature(id,s,alt,age+lock,accent);
+ ctx.restore()
 }
 
 // Starting in a neutral stance, the foot in the direction of travel
@@ -221,7 +245,19 @@ function strikePose(s,p){
   s.rear+=38*hit;
   s.lean-=(low?36:dive?8:51)*hit;s.x-=hit*16;
   s.grip=0;s.near=[-27-44*hit,122-hit*56];s.far=[31,153-hit*12];
-  if(dive){s.y+=hit*18;s.rl=89;s.rear=-86;s.lean+=7}
+  if(dive){
+   // Fold at the top and lead with the heel. Keep the other knee tucked
+   // almost to the waist, the fans balancing on opposite sides of the arc.
+   s.y+=hit*18;s.rl=89;s.rear=-86;s.lean+=7;
+   if(m.dive&&p.id===2){
+    const plunge=ease((elapsed-2)/(contact-2));
+    s.front=lerp(43,m.dive===2?97:78,plunge);
+    s.fl=lerp(99,9,plunge);s.ft=lerp(12,39,plunge);
+    s.lean=lerp(11,48,plunge);s.head=lerp(-6,15,plunge);
+    s.near=[-40-plunge*39,91-plunge*64];s.far=[35+plunge*31,133-plunge*64];
+    s.tool=[-53-80*plunge,29+61*plunge,.75+.24*plunge];
+   }
+  }
  }else{
   const drive=(k==='C'||multi||m.level>=3)&&!m.grab;
   const near=drive&&(!multi||n%2===0);
@@ -290,7 +326,7 @@ function combatPose(p,clock,distance){
  return s
 }
 function recordMovement(p){
- const dx=p.x-p.beforeX,dir=p.walk*p.facing;
+ const dx=p.x-p.beforeX,dir=Math.abs(dx)<.001?0:p.walk*p.facing;
  // A reversal retraces the unfinished step with the same foot in the air.
  // Convert the phase when the stride length changes (e.g. walk to run).
  const stride=halfStep(dir,p.run||p.prev.run,p.id);
@@ -301,7 +337,7 @@ function recordMovement(p){
  }
  p.stepDistance=dir?distance+Math.min(14,Math.abs(dx)):0;
  p.stepHalf=stride;p.stepDir=dir;p.animTime=(p.animTime||0)+1/60;
- const target=combatPose(p,p.animTime,p.stepDistance);
+ const target=combatPose(!dir&&p.walk?{...p,walk:0}:p,p.animTime,p.stepDistance);
  let previous=p.motion||restPose(p.id,p.animTime);
  // Ease changes of state, never delay the active contact pose.
  const state=p.fall?'fall':p.roll?'roll':p.stun?'stun':p.guard?'guard':p.attack?p.key:
@@ -311,7 +347,7 @@ function recordMovement(p){
   p.settle=p.motionState?.startsWith('walk')&&state==='rest';
   p.startWalk=dir&&(!p.motionState||p.motionState==='rest'||p.motionState.startsWith('walk'));
   p.motionState=state;p.fromPose=previous;p.blend=0;
-  p.blendTicks=p.attack?Math.min(4,p.attack.start-1):p.stun||p.guard?2:p.roll?1:p.hop?3:p.settle?9:6;
+  p.blendTicks=p.attack?Math.min(4,p.attack.start-1):p.stun||p.guard?2:p.roll?1:p.hop?3:p.settle?9:p.land?3:6;
  }
  p.blend=(p.blend||0)+1;
  p.prevMotion=previous;

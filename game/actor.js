@@ -18,8 +18,10 @@ function piece(sheet,idx){
  const key=sheet+'-'+idx+'-'+scale+'-'+mirrorTint;
  const prev=pieceCache.get(key);if(prev)return prev;
  const [sx,sy,w,h]=atlas[sheet][idx];
- const tile=document.createElement('canvas');
- tile.width=Math.ceil(w*scale);tile.height=Math.ceil(h*scale);
+ const width=Math.ceil(w*scale),height=Math.ceil(h*scale);
+ const bitmap=typeof OffscreenCanvas!=='undefined'&&OffscreenCanvas.prototype.transferToImageBitmap;
+ const tile=bitmap?new OffscreenCanvas(width,height):document.createElement('canvas');
+ if(!bitmap){tile.width=width;tile.height=height}
  const g=tile.getContext('2d');g.imageSmoothingQuality='high';
  if(mirrorTint)g.filter="hue-rotate(153deg)";
  g.drawImage(img[sheet],sx,sy,w,h,0,0,tile.width,tile.height);
@@ -37,20 +39,27 @@ function piece(sheet,idx){
    g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,tile.width,tile.height)
   }
  }
- if(pieceCache.size>=30)pieceCache.delete(pieceCache.keys().next().value);
- pieceCache.set(key,tile);return tile
+ const image=bitmap?tile.transferToImageBitmap():tile;
+ if(pieceCache.size>=24){
+  const oldest=pieceCache.keys().next().value;
+  pieceCache.get(oldest).close?.();pieceCache.delete(oldest)
+ }
+ pieceCache.set(key,image);return image
+}
+function clearPieces(){
+ for(const image of pieceCache.values())image.close?.();
+ pieceCache.clear()
 }
 function stamp(sheet,idx,x,y,u,v,h,angle=0,wide=1){
- const [sx,sy,w,sh]=atlas[sheet][idx],width=w*h/sh*wide;
+ const [,,w,sh]=atlas[sheet][idx],width=w*h/sh*wide;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*DEG);
  ctx.drawImage(piece(sheet,idx),-u*width,-v*h,width,h);
-
  ctx.restore()
 }
 // Register a painted link to its two attachment points. Art remains rigid
 // in motion. Only the rotation and position vary for a fixed length link.
 function link(sheet,reg,x,y,tx,ty,end=1){
- const [idx,u,v,a,b,thickness=1]=reg,[sx,sy,w,h]=atlas[sheet][idx];
+ const [idx,u,v,a,b,thickness=1]=reg,[,,w,h]=atlas[sheet][idx];
  const dx=(a-u)*w,dy=(b-v)*h,len=dx*dx+dy*dy;
  const X=(tx-x)/len,Y=(ty-y)/len;
  ctx.save();
@@ -91,7 +100,7 @@ function limb(x,y,u,v,l1=THIGH,l2=SHIN,sign=1){
  return [x+(dx*q+dy*bend)/d,y+(dy*q-dx*bend)/d,a,b]
 }
 function leg(sheet,b,x,y,foot,lift,tilt){
- const [idx,,v,ax,ay,width=1]=b.calf;
+ const [idx,,,ax,ay,width=1]=b.calf;
  const [,,w,h]=atlas[sheet][idx];
  const heel=heelOf(b);
  // The ankle carries the boot. Tilt only while the sole clears the ground.
@@ -126,7 +135,7 @@ function arm(sheet,b,id,front,sx,sy,angles,tool,fx,solved){
   stamp('gear',left,hx,hy,.5,.755,78,front?tool[1]:tool[0],tool[2])
  }
  link(sheet,b.lower,ex,ey,hx,hy);
- if(fx>0&&profile.quality){
+ if(fx>0&&fullFx()&&combatTexture()&&ctx.globalAlpha===1){
   ctx.save();ctx.globalCompositeOperation='lighter';
   const col=roster[id].color;
   halo(hx,hy,38*fx,col+'9c');
@@ -193,7 +202,7 @@ function showActor(id,alt,s,x,y,scale,side){
 
 // Pre-filter each selected costume once during the versus screen.
 function warmDuel(){
- pieceCache.clear();
+ clearPieces();
  for(let i=0;i<2;i++){
   const id=selection[i],alt=!i&&profile.worn[id],sheet=actorSheets[id+(alt?5:0)];
   mirrorTint=!!i&&selection[0]===id&&!profile.worn[id];

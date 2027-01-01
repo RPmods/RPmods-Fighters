@@ -130,7 +130,7 @@ test('ambas manos de Gizz sujetan el mismo eje en guardia, retirada y presentaci
   }
  }
 });
-test('cinco retiradas y cinco saltos diferentes, giro al cambiar de lado',()=>{
+test('cinco retiradas y cinco saltos diferentes',()=>{
  const walk=new Set(),hop=new Set();
  for(let id=0;id<5;id++){
   const pose=travelPose(restPose(id,0),-1,halfStep(-1,false,id)/2,false,id);
@@ -142,4 +142,13 @@ test('cinco retiradas y cinco saltos diferentes, giro al cambiar de lado',()=>{
   }
  }
  assert.equal(walk.size,5);assert.equal(hop.size,5)
+})
+test('la esquina permite bajar el pie sin soltar la dirección ni perder la guardia',()=>{
+ for(let id=0;id<5;id++){
+  const f=new Fight(id,2),p=f.p[0];p.x=101;f.p[1].x=360;
+  for(let i=0;i<21;i++){
+   p.beforeX=p.x;f.step({x:-1},{});recordMovement(p)
+  }
+  near(p.x,82);near(p.motion.rl,0);near(p.motion.fl,0);assert.ok(p.block)
+ }
 })

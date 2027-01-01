@@ -74,6 +74,15 @@ const assert=require('node:assert/strict');
   await send('touchEnd');
   await page.waitForFunction(()=>!touches.size&&duel.p[1].hp===902);
   await tap(818,151);await page.waitForFunction(()=>duel.p[1].hp===1000);
+  // Two independent contacts, direct down-back and C during the jump.
+  const c=await item(3),backDown=finger(joy.x-74,joy.y+77);
+  await send('touchStart',finger(joy.x,joy.y-95));
+  await page.waitForFunction(()=>duel.p[0].y>67);
+  await send('touchMove',backDown);
+  await send('touchStart',backDown,finger(c.x,c.y,2));
+  await send('touchEnd');
+  await page.waitForFunction(()=>duel.p[0].key==='airDive');
+  await tap(818,151);await page.waitForFunction(()=>!duel.p[0].y&&!duel.p[0].attack);
   // A complete flick between simulation steps must keep the diagonal exactly once.
   await page.evaluate(()=>{
    const joy=padItem(0),x=joy.x+160+73,y=joy.y-72;

@@ -75,6 +75,23 @@ async function main(){
  move(1,168,548);assert.equal(run('input(true).x'),0);
  move(1,229,478);canvas.onpointercancel({pointerId:1});
  assert.ok(run('!input().x&&!input().up&&!input().path.length'));
+ // Two complete touches in a single 60 Hz interval must still have a neutral.
+ run('resetTraining()');
+ tap(72,548);up(1,72,548);tap(72,548);up(1,72,548);
+ run('duel.step(input(true),{})');assert.equal(run('duel.p[0].hop'),19);
+ // The airborne diagonal is sampled even when the joystick thumb lifts first.
+ run('selection=[2,1];resetTraining();for(let j=0;j<10;j++)duel.step({up:true},{})');
+ tap(85,622);tap(979,501,2);up(1,85,622);up(2,979,501);
+ run('duel.step(input(true),{})');assert.equal(run('duel.p[0].key'),'airDive');
+ run('for(let i=0;i<28;i++)budgetEffects(1/28)');
+ assert.equal(run('fullFx()'),false);
+ run('for(let i=0;i<170;i++)budgetEffects(1/60)');
+ assert.ok(run('fullFx()'));
+ run('go("lobby");frame(last+17);frame(last+17)');
+ assert.ok(run('zones.length===panel.zones.length'));
+ run('go("select");frame(last+17);frame(last+17)');
+ assert.ok(run('zones.length===panel.zones.length+1'));
+ run('go("load")');assert.ok(run('!panel&&pieceCache.size<=24'));
  for(let i=0;i<5;i++)for(let alt of [0,1]){
   run('selection=['+i+','+i+'];resetTraining();profile.worn['+i+']='+alt);
   run('for(let k=0;k<8;k++)previewActor(selection[0],'+alt+',500,490,2.2,1,k*.7,0)');
