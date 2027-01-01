@@ -5,3 +5,7 @@ Rama `engine/ladyfuyu-040`, base `v0.3.0`. Para retomar, lee este archivo y `git
 1. Entradas y tiempos. En salto ↓ ← C es la picada fuerte con recuperación vulnerable al fallar. ↓ → C lanza un abanico diagonal. ↓ → A mantiene la picada rápida. Invertir horizontales mirando a la izquierda. Hay más recuperación en golpes normales y más separación en las ráfagas.
 2. Siguiente paso. Integrar el núcleo C++ nativo de simulación a 60 Hz, probar en Linux y Android, completar los dibujos de Ladyfuyu y las poses de selección y revisar el consumo de memoria.
 3. Ejecutar `node --test tests/engine.test.js` y `CHROME_BIN=/ruta/a/chrome node tests/browser.cjs` con playwright-core. Las pruebas gráficas usan `node tests/screens.js` con @napi-rs/canvas.
+
+## Hito del simulador
+
+El motor en native/duel.cpp resuelve las cinco luchadoras, colisiones, inercia, recuperación, cancelaciones, proyectiles, MAX, daño y guardia. game/native.js transporta el estado una vez por paso. Los comandos, la IA, el reloj y la presentación siguen en game/engine.js. El navegador conserva el camino de referencia. Las tablas salen de native/table.cjs. Ejecutar bash tools/native-test.sh para validar la ruta C++ en Linux. Pasaron 22 pruebas con 44 151 pasos nativos. Falta enlazar la biblioteca en el APK.

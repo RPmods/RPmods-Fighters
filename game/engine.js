@@ -62,6 +62,7 @@ for(let id=0;id<prefix.length;id++){
    {inv:boosted?16:10,lunge:alt?9:id===2?16:13,lift:alt?15:10,fall:1,hits,gap,boosted,alt,blink:id===3,chill:id===4})
  }
 }
+const nativeTick=typeof RPCombat!=='undefined'?connectSimulation(RPCombat,moves):null;
 function actor(id,x,facing,power=0){
  return {id,x,facing,power,y:0,vy:0,hp:1000,trail:1000,vx:0,attack:null,t:0,stun:0,guard:0,fall:0,roll:0,run:false,duck:false,block:false,
   max:0,sequence:[],history:[],back:-99,hop:0,chill:0,contacts:0,chain:0,downTime:0,wakeup:0,land:0,recoil:0,combo:0,walk:0,prev:{},commands:[],buffer:null,lastTap:-99,pose:0,hit:false,energy:0,ghost:0,guardGauge:100};
@@ -171,6 +172,18 @@ class Fight{
   this.p.forEach((p,i)=>this.read(p,i?b:a));
   if(this.freeze>0){this.freeze--;return}
   this.tick++;this.clock--;
+  if(nativeTick)nativeTick(this,a,b);
+  else this.referenceStep(a,b);
+  const [u,v]=this.p;
+  for(const p of this.p)p.pose=this.pose(p);
+  if(!u.hp||!v.hp||this.clock<=0){
+   this.winner=u.hp===v.hp?2:u.hp>v.hp?0:1;
+   if(this.winner<2)this.score[this.winner]++;
+   this.emit('finish',u);
+  }
+ }
+ // Portable reference for browsers without the Android native module.
+ referenceStep(a,b){
   this.p.forEach((p,i)=>this.update(p,this.p[1-i],i?b:a));
   let [u,v]=this.p,dx=v.x-u.x;
   if(Math.abs(dx)<102&&!u.roll&&!v.roll&&Math.abs(u.y-v.y)<125){
@@ -196,12 +209,6 @@ class Fight{
    return s.y>0&&s.x>-100&&s.x<WORLD+100;
   });
   for(let h of checks)this.impact(...h);
-  for(let p of this.p)p.pose=this.pose(p);
-  if(!u.hp||!v.hp||this.clock<=0){
-   this.winner=u.hp===v.hp?2:u.hp>v.hp?0:1;
-   if(this.winner<2)this.score[this.winner]++;
-   this.emit('finish',u);
-  }
  }
  update(p,q,z){
   if(p.max)p.max--;if(p.chill)p.chill--;
