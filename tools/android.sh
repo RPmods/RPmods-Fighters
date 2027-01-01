@@ -30,7 +30,7 @@ done
 "$TOOLS/aapt2" compile --dir android/res -o "$TMP/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A game -0 mp4 -0 ogg -o "$TMP/game.apk" "$TMP/res.zip"
 javac -source 8 -target 8 -cp "$JAR" -d "$TMP/obj" android/src/MainActivity.java
-"$TOOLS/d8" --min-api 26 --lib "$JAR" --output "$TMP/dex" "$TMP/obj/games/rpmods/fighters/MainActivity*.class"
+"$TOOLS/d8" --min-api 26 --lib "$JAR" --output "$TMP/dex" "$TMP/obj/games/rpmods/fighters"/MainActivity*.class
 (cd "$TMP/dex" && zip -0q "$TMP/game.apk" classes.dex)
 (cd "$TMP" && zip -q game.apk lib/*/librpcombat.so)
 "$TOOLS/zipalign" -P 16 -f 4 "$TMP/game.apk" "$TMP/aligned.apk"
