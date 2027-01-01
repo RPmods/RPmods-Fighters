@@ -11,6 +11,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         game = new WebView(this);
+        game.setWebChromeClient(new android.webkit.WebChromeClient());
         game.setSystemUiVisibility(5894);
         game.setKeepScreenOn(true);
         WebSettings settings = game.getSettings();

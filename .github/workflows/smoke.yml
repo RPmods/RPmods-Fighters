@@ -1,9 +1,6 @@
 name: Prueba en Android 13
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/smoke.yml']
   workflow_run:
     workflows: [Android]
     types: [completed]
@@ -70,6 +67,7 @@ jobs:
           adb shell input keyevent 82
           adb shell wm size 720x1280
           adb shell wm density 240
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb install apk/*.apk
           adb logcat -c
           adb shell am start -W -n games.rpmods.fighters/.MainActivity
@@ -77,18 +75,22 @@ jobs:
             adb shell pidof games.rpmods.fighters
             adb exec-out screencap -p > "capture/$1.png"
           }
-          sleep 14
+          sleep 4
+          adb shell input tap 798 303
+          sleep 10
+          adb shell input tap 1140 649
+          sleep 3
           capture_frame menu
           adb shell input tap 1052 604
-          sleep 6
+          sleep 9
           capture_frame selection
           adb shell input tap 639 644
           sleep 2
           capture_frame stage
           adb shell input tap 1020 585
-          sleep 12
+          sleep 17
           capture_frame match
-          adb logcat -d -s AndroidRuntime:E chromium:E > capture/errors.txt
+          adb logcat -d -s AndroidRuntime:E chromium:I > capture/errors.txt
           cat capture/errors.txt
           if grep -E 'Uncaught |FATAL EXCEPTION' capture/errors.txt; then exit 1; fi
           python3 - <<'PY'

@@ -1,9 +1,9 @@
 # RPmods-Fighters
 Mi juego de peleas
 
-**Android · 0.1.0 · Versión de prueba**
+**Android · 0.1.1 · Versión de prueba**
 
-[Descargar APK](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.1.0/RPmods-Fighters-0.1.0.apk) · [Versiones](https://github.com/RPmods/RPmods-Fighters/releases)
+[Descargar APK](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.1.1/RPmods-Fighters-0.1.1.apk) · [Versiones](https://github.com/RPmods/RPmods-Fighters/releases)
 
 ![Selección de Wizz y Gizz](docs/seleccion.jpg)
 
