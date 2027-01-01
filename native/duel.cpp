@@ -272,14 +272,14 @@ const char* simulate(const char *s,Writer &out){
 }
 #ifdef __ANDROID__
 extern "C" JNIEXPORT jstring JNICALL
-Java_games_rpmods_fighters_MainActivity_tick(JNIEnv* env,jobject,jstring payload){
+Java_games_rpmods_fighters_MainActivity_00024DuelBridge_tick(JNIEnv* env,jobject,jstring payload){
  if(!payload||env->GetStringUTFLength(payload)>4096)return env->NewStringUTF("");
  const char* raw=env->GetStringUTFChars(payload,nullptr);
  if(!raw)return nullptr;
  duel::Writer out;
  const char* result=duel::simulate(raw,out);
  env->ReleaseStringUTFChars(payload,raw);
- static bool announced=false;
+ static thread_local bool announced=false;
  if(!announced&&*result){__android_log_print(ANDROID_LOG_INFO,"RPCombat","C++ tick OK");announced=true;}
  return env->NewStringUTF(result);
 }

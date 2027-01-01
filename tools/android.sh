@@ -10,12 +10,30 @@ OUT="RPmods-Fighters-$VERSION.apk"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p dist "$TMP/obj" "$TMP/dex"
+NDK="${ANDROID_NDK_HOME:-}"
+if [[ ! -d "$NDK/toolchains/llvm" ]]; then
+    NDK=$(find "$SDK/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+fi
+CLANG="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+[[ -x "$CLANG" ]] || { echo "Falta Android NDK para Linux"; exit 1; }
+node native/table.cjs > "$TMP/table.hpp"
+for target in arm64-v8a:aarch64 armeabi-v7a:armv7a x86_64:x86_64 x86:i686; do
+    abi=${target%:*}
+    arch=${target#*:}
+    triple="$arch-linux-android26"
+    if [[ "$arch" == armv7a ]]; then triple=armv7a-linux-androideabi26; fi
+    mkdir -p "$TMP/lib/$abi"
+    "$CLANG" --target="$triple" -std=c++17 -I"$TMP" -O2 -fvisibility=hidden -fno-exceptions -fno-rtti \
+        -shared -fPIC -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,-s \
+        native/duel.cpp -llog -o "$TMP/lib/$abi/librpcombat.so"
+done
 "$TOOLS/aapt2" compile --dir android/res -o "$TMP/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A game -0 mp4 -0 ogg -o "$TMP/game.apk" "$TMP/res.zip"
 javac -source 8 -target 8 -cp "$JAR" -d "$TMP/obj" android/src/MainActivity.java
-"$TOOLS/d8" --min-api 26 --lib "$JAR" --output "$TMP/dex" "$TMP/obj/games/rpmods/fighters/MainActivity.class"
+"$TOOLS/d8" --min-api 26 --lib "$JAR" --output "$TMP/dex" "$TMP/obj/games/rpmods/fighters/MainActivity*.class"
 (cd "$TMP/dex" && zip -0q "$TMP/game.apk" classes.dex)
-"$TOOLS/zipalign" -f 4 "$TMP/game.apk" "$TMP/aligned.apk"
+(cd "$TMP" && zip -q game.apk lib/*/librpcombat.so)
+"$TOOLS/zipalign" -P 16 -f 4 "$TMP/game.apk" "$TMP/aligned.apk"
 if [[ -n "${SIGN_STORE_B64:-}" ]]; then
     printf %s "$SIGN_STORE_B64" | base64 --decode > "$TMP/game.p12"
     export SIGN_PASS="${SIGN_PASS:?Missing SIGN_PASS}"

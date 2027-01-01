@@ -9,3 +9,7 @@ Rama `engine/ladyfuyu-040`, base `v0.3.0`. Para retomar, lee este archivo y `git
 ## Hito del simulador
 
 El motor en native/duel.cpp resuelve las cinco luchadoras, colisiones, inercia, recuperación, cancelaciones, proyectiles, MAX, daño y guardia. game/native.js transporta el estado una vez por paso. Los comandos, la IA, el reloj y la presentación siguen en game/engine.js. El navegador conserva el camino de referencia. Las tablas salen de native/table.cjs. Ejecutar bash tools/native-test.sh para validar la ruta C++ en Linux. Pasaron 22 pruebas con 44 151 pasos nativos. Falta enlazar la biblioteca en el APK.
+
+## Hito Android
+
+Integrado el motor con JNI. Compilar con bash tools/android.sh en Linux x64 con JDK 17, plataforma y Build Tools 35, Android NDK 27 o posterior y Node. La verificación del emulador exige C++ tick OK en el registro durante un combate. Identificador de pruebas games.rpmods.fighters.bloom. No publicar hasta conectar las poses y el selector.

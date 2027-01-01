@@ -11,9 +11,19 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 
 public final class MainActivity extends Activity {
     private WebView game;
+
+    // Expose only the deterministic combat operation to bundled game assets.
+    public static final class DuelBridge {
+        static { System.loadLibrary("rpcombat"); }
+        @JavascriptInterface
+        public native String tick(String frame);
+    }
 
     private void immersive() {
         if (game == null) return;
@@ -51,6 +61,13 @@ public final class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccess(false);
+        settings.setBlockNetworkLoads(true);
+        game.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+        });
+        game.addJavascriptInterface(new DuelBridge(), "RPCombat");
         setContentView(game);
         if (Build.VERSION.SDK_INT >= 28) {
             game.setOnApplyWindowInsetsListener((view, insets) -> {
