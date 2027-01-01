@@ -104,6 +104,7 @@ jobs:
           adb shell input tap 1020 585
           sleep 17
           capture_frame match
+          sleep 6
           adb logcat -d -s AndroidRuntime:E chromium:I RPCombat:I > capture/errors.txt
           cat capture/errors.txt
           grep -F "C++ tick OK" capture/errors.txt

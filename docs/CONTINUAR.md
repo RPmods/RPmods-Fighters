@@ -19,6 +19,7 @@ La rama feature/pulido-061 parte de 69ccce5, el segundo commit del PR #5. Revisa
 - En selección, espera un ciclo completo y confirma durante el giro del bastón. Los puntos de contacto se calculan con staffGrip. La curva cúbica evita que las articulaciones rebasen los ángulos definidos en entries.
 - En Práctica compara ↙ + C y ↓ ← + C durante el salto de Ladyfuyu. Comprueba también guardia baja, aterrizaje y abanico hacia delante.
 - budgetEffects reduce las partículas tras una caída sostenida bajo 44 FPS y espera 2,5 segundos por encima de 53 para recuperar el detalle. No cambia la simulación ni la respuesta táctil.
+- En combate, dos muestras consecutivas de un segundo por debajo de 34 FPS activan una resolución interna reducida. Vuelve a la normal tras seis muestras de 55 FPS o más, o al salir. renderDensity mantiene la proyección táctil y los dedos pulsados. El emulador registra hasta seis muestras.
 
 ## Comprobar una entrega
 

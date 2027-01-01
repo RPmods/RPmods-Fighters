@@ -1,6 +1,6 @@
 'use strict';
 let camera=WORLD/2,mag=1.15;
-const perf={start:0,frames:0,fps:0,ticks:0,cost:0,mean:0,reported:false};
+const perf={start:0,frames:0,fps:0,ticks:0,cost:0,mean:0,reported:0,low:0,high:0};
 function sampleFight(ts){
  if(mode!=='fight'||!perf.start||ts-perf.start>2000){
   perf.start=ts;perf.frames=perf.cost=perf.ticks=0;return
@@ -9,10 +9,15 @@ function sampleFight(ts){
  if(ts-perf.start>=1000){
   perf.fps=Math.round(perf.frames*1000/(ts-perf.start));
   perf.mean=perf.cost/Math.max(1,perf.ticks);
-  if(nativeTick&&!perf.reported&&perf.ticks>=30){
-   console.info('RPCombat sample '+perf.fps+' fps · '+perf.mean.toFixed(2)+' ms/tick');
-   perf.reported=true
+  if(nativeTick&&perf.reported<6&&perf.ticks>=15){
+   console.info('RPCombat sample '+perf.fps+' fps · '+perf.mean.toFixed(2)+' ms/tick · '+canvas.width+'x'+canvas.height);
+   perf.reported++
   }
+  // Require consecutive seconds: loading a new arena must not lower quality.
+  perf.low=perf.fps<34?perf.low+1:0;
+  perf.high=perf.fps>=55?perf.high+1:0;
+  if(!reducedDensity&&perf.low>=2)renderDensity(true);
+  else if(reducedDensity&&perf.high>=6)renderDensity(false);
   perf.start=ts;perf.frames=perf.cost=perf.ticks=0
  }
 }

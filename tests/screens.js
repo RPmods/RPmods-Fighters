@@ -95,6 +95,14 @@ async function main(){
  assert.equal(run('fullFx()'),false);
  run('for(let i=0;i<170;i++)budgetEffects(1/60)');
  assert.ok(run('fullFx()'));
+ run('resetTraining();perf.start=1000;perf.frames=0;perf.low=perf.high=0');
+ tap(68,548,7);tap(1016,626,8);
+ run('for(let j=1;j<=40;j++)sampleFight(1000+j*50)');
+ assert.ok(run('reducedDensity&&canvas.width<1280&&input().x===-1&&input().A'));
+ move(7,159,639);assert.ok(run('input().down&&!input().x&&input().A'));
+ run('for(let j=1;j<=390;j++)sampleFight(3000+j*1000/60)');
+ assert.ok(run('!reducedDensity&&canvas.width===1280&&input().down&&input().A'));
+ up(7,159,639);up(8,1016,626);run('resetKeys()');
  run('go("lobby");frame(last+17);frame(last+17)');
  assert.ok(run('zones.length===panel.zones.length'));
  run('go("select");frame(last+17);frame(last+17)');

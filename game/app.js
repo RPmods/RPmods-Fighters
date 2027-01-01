@@ -51,6 +51,10 @@ function sound(freq=620,target=900,d=.1,gain=.08,delay=0,hiss=false){
 function cue(){sound(190,53,.36,.45);sound(2400,330,.23,.18,0,true)}
 function go(scene){
  mode=scene;elapsed=0;zones=[];resetKeys();stepRemainder=0;syncAudio();
+ if(scene!=='fight'&&scene!=='pause'&&scene!=='ko'){
+  perf.low=perf.high=0;
+  if(reducedDensity)renderDensity(false)
+ }
  if(scene==='guide')guideId=returnMode==='pause'?selection[0]:profile.hero;
  if(scene==='lobby'){practice=false;clearPieces();panel=null}
  if(scene==='match')opponent=names[Math.floor(Math.random()*names.length)];
