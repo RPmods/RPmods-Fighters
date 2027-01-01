@@ -1,8 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="games.rpmods.fighters.duels" android:versionCode="4" android:versionName="0.3.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="games.rpmods.fighters.bloom" android:versionCode="5" android:versionName="0.4.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <application android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
         android:allowBackup="false" android:hardwareAccelerated="true" android:icon="@drawable/icon"
-        android:label="RPmods Fighters Duels">
+        android:label="RPmods Fighters Bloom">
         <activity android:name="games.rpmods.fighters.MainActivity" android:screenOrientation="sensorLandscape" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

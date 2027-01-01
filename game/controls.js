@@ -9,7 +9,7 @@ function resizeGame(){
  if(scale<=0)return;
  sideInset=inset/scale;
  bleedX=Math.max(0,(w/scale-W)/2);bleedY=Math.max(0,(h/scale-H)/2);
- zoom=Math.min(1.42,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
+ zoom=Math.min(profile.quality?1.42:.88,scale*(window.devicePixelRatio||1),2400*scale/w,1440*scale/h);
  canvas.width=Math.round(w*zoom/scale);canvas.height=Math.round(h*zoom/scale);
  ctx.setTransform(zoom,0,0,zoom,canvas.width/2-640*zoom,canvas.height/2-360*zoom);
  resetKeys()

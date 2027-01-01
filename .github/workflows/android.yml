@@ -26,12 +26,16 @@ jobs:
           node --check game/app.js
           node --check game/battle.js
           node --test tests/engine.test.js
+          bash tools/native-test.sh
       - name: Probar la interfaz táctil en Chrome
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
       - name: Preparar SDK
         run: |
+          if ! compgen -G "$ANDROID_HOME/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" > /dev/null; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          fi
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi

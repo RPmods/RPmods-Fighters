@@ -3,20 +3,21 @@ const {loadImage,GlobalFonts,createCanvas}=require('@napi-rs/canvas');
 GlobalFonts.registerFromPath('game/title.ttf','display');
 GlobalFonts.registerFromPath('game/label.ttf','label');
 (async()=>{
-const v=createCanvas(1920,1080),c=v.getContext('2d'),img=await loadImage('game/duo.webp');
+const v=createCanvas(1920,1080),c=v.getContext('2d'),art=await Promise.all([0,1].map(i=>loadImage('game/stance'+i+'.webp')));
 const rand=n=>Math.abs(Math.sin(n*135.753)*32154)%1;
 function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
 function draw(f){
  let j=f/30,who=f>=66?1:0,t=j-2.2*who,hue=who?'#b349ff':'#ff1239';
  c.fillStyle='#040409';c.fillRect(0,0,1920,1080);
  if(f<135){
-  c.save();let sc=2.48+.13*t,tx=(who?833:1087)-(who?1086:450)*sc,ty=548-(who?270:299)*sc-20*t;
+  c.save();const sc=who?3.5+.11*t:2.95+.055*t,tx=1070-(who?330:321)*sc,ty=(who?531:654)-(who?134:202)*sc-10*t;
+  if(who){c.translate(1920,0);c.scale(-1,1)}
   c.filter='grayscale(1) brightness(0.78) contrast(1.38)';
-  c.drawImage(img,who*768,0,768,1024,tx+who*768*sc,ty,768*sc,1024*sc);
+  c.drawImage(art[who],0,0,576,576,tx,ty,576*sc,576*sc);
   c.filter='none';let g=c.createRadialGradient(960,500,235,960,508,1040);
   g.addColorStop(0,'#00000000');g.addColorStop(1,'#010106f7');c.fillStyle=g;c.fillRect(0,0,1920,1080);
   let a=Math.min(1,.12+t*1.55);
-  for(let [x,y,r] of (who?[[1029,309,8],[1095,268,11]]:[[450,300,11],[523,311,8]])){
+  for(let [x,y,r] of (who?[[328,134,7],[375,142,5]]:[[321,202,7],[367,200,5]])){
    x=x*sc+tx;y=y*sc+ty;r*=sc;
    c.globalCompositeOperation='screen';c.globalAlpha=a;glow(x,y,r*5.2,hue+'b4');glow(x,y,r*1.4,hue);glow(x,y,r*.76,'#ffffff');
    c.save();c.translate(x,y);c.rotate(who?-.13:.09);c.scale(12,.1);glow(0,0,r,hue+'ac');c.restore()
@@ -45,7 +46,7 @@ function draw(f){
   if([62,128,135].includes(f)){c.fillStyle='#ffffffcf';c.fillRect(0,0,1920,1080)}
  }
  c.fillStyle='#0000001f';for(let n=0;n<1080;n+=4)c.fillRect(0,n,1920,1);
- c.fillStyle='#000';c.fillRect(0,0,1920,82);c.fillRect(0,998,1920,82);
+
  c.globalAlpha=Math.max(0,1-f/6,(f-206)/15);c.fillRect(0,0,1920,1080);c.globalAlpha=1;
  return v.toBuffer("image/jpeg",96)
 }

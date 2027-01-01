@@ -1,14 +1,20 @@
-# RPmods Fighters · Duels
+# RPmods Fighters · Bloom
 
-[Descargar RPmods-Fighters-0.3.0.apk](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.3.0/RPmods-Fighters-0.3.0.apk) · [Versiones anteriores](https://github.com/RPmods/RPmods-Fighters/releases)
+[Descargar RPmods-Fighters-0.4.0.apk](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.4.0/RPmods-Fighters-0.4.0.apk) · [Versiones anteriores](https://github.com/RPmods/RPmods-Fighters/releases)
 
-Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. Duels usa `games.rpmods.fighters.duels` para instalarse al lado de Arcade, que tenía firma temporal. Ambas aplicaciones conservan datos independientes.
+Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. Bloom usa `games.rpmods.fighters.bloom` para instalarse junto a Duels 0.3.0, que tenía firma temporal. Cada aplicación conserva datos independientes.
 
-![Wizz con capa frente a Akira](docs/seleccion.jpg)
+![Ladyfuyu frente a Wizz](docs/seleccion.jpg)
 
 **Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Elige a ambas peleadoras y uno de los cuatro escenarios. Gana quien se lleve dos rondas de 60 segundos. Ajustes permite cambiar la dificultad o silenciar la narradora japonesa por separado.
 
 **Práctica** muestra tus últimos comandos, recupera energía y restaura la vida de la rival al terminar el combo. Ladyfuyu empieza en vida crítica para probar su técnica oculta. No se entregan monedas ni victorias.
+
+## Edición Bloom
+
+La simulación de Android funciona en C++17 y avanza en pasos de 1/60 s. El contador de práctica distingue los FPS de presentación y los milisegundos por paso, incluyendo la llamada a JNI. En Ajustes, Gráficos permite reducir partículas y la resolución interna sin cambiar los tiempos de los ataques. El navegador usa la simulación JavaScript de referencia.
+
+Ladyfuyu tiene dos hojas adicionales por atuendo, con 32 poses para cada uno. El lobby y la selección muestran cuatro ilustraciones sucesivas por peleadora. Las instrucciones de continuidad y pruebas están en [CONTINUAR.md](docs/CONTINUAR.md).
 
 ## Controles
 
@@ -41,7 +47,17 @@ Invierte izquierda y derecha cuando mires a la izquierda. Se aceptan cuartos de 
 | Wizz con capa | Umbral rojo | Fisura | ↓← ↓→ + A |
 | Akira | Aguja polar | Muralla de hielo | ↓← ↓← ↓→ + A |
 
-Ladyfuyu se lanza en picada con ↓ → + A en el aire. Su primera desesperación conecta cinco impactos y la versión MAX ocho. Con 25 % de vida o menos, MAX activo y una barra disponible, pulsa D, B, C, C, ↑ para Lluvia de glicinas. Akira ralentiza con hielo durante 96 pasos. Gizz tiene alcance adicional con su bastón y Wizz con capa atraviesa a su rival a corta distancia.
+En salto, Ladyfuyu puede utilizar tres técnicas.
+
+| Comando | Efecto |
+| --- | --- |
+| ↓ ← + C | Picada fuerte de 132 puntos base y derribo. Si falla, la recuperación al aterrizar dura diez pasos. |
+| ↓ → + C | Abanico oblicuo que recorre el escenario hasta chocar o llegar al suelo. |
+| ↓ → + A | Picada rápida de 116 puntos base. |
+
+![Ataque aéreo en práctica](docs/picada.jpg)
+
+La primera desesperación de Ladyfuyu conecta cinco impactos y la versión MAX ocho. Con 25 % de vida o menos, MAX activo y una barra disponible, pulsa D, B, C, C, ↑ para Lluvia de glicinas. Akira ralentiza con hielo durante 96 pasos. Gizz tiene alcance adicional con su bastón y Wizz con capa atraviesa a su rival a corta distancia.
 
 ![Duelo en Corona de hielo](docs/duelo.jpg)
 
@@ -51,10 +67,11 @@ La primera invocación te da un traje para tu protagonista. Las siguientes tiene
 
 ## Compilación y verificación
 
-Se necesita JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Bash, OpenSSL y zip. Define ANDROID_HOME y ejecuta desde la raíz del proyecto.
+Se necesita Linux x64, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 27 o posterior, Node, g++, Bash, OpenSSL y zip. Define ANDROID_HOME y ejecuta desde la raíz del proyecto.
 
 ```sh
 node --test tests/engine.test.js
+bash tools/native-test.sh
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
 CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
 bash tools/android.sh
@@ -64,7 +81,7 @@ El APK y SHA256SUMS se escriben en dist. GitHub Actions comprueba las propuestas
 
 Para firmar futuras versiones con una clave estable, configura los secretos SIGN_STORE_B64 (almacén PKCS12 en base64 con alias fighters) y SIGN_PASS (contraseña común de la clave y del almacén). No guardes la clave en Git. Sin esos valores cada compilación genera una firma efímera. Una firma distinta impide instalar una actualización encima de otra con el mismo identificador. Desinstalar borra los datos locales.
 
-- game/engine.js simula el combate a 60 pasos por segundo. game/controls.js comparte coordenadas entre la pantalla y el editor. game/app.js y game/battle.js dibujan la interfaz y los combates en Canvas.
+- native/duel.cpp implementa la simulación física en Android. game/engine.js conserva la IA, el analizador de comandos y la simulación de referencia. game/controls.js comparte coordenadas entre la pantalla y el editor. game/app.js y game/battle.js dibujan la interfaz y los combates en Canvas.
 - La actividad de Android usa WebView con recursos locales y sin permiso de Internet. Los 14 anuncios en game/voice se reproducen sin conexión.
-- game/intro.mp4 conserva la presentación de RPmods Games. tools/render.js genera fotogramas con Node y @napi-rs/canvas. tests/screens.js usa la misma biblioteca para capturas y pruebas de entrada simultánea.
+- game/intro.mp4 presenta los nuevos retratos de Wizz y Gizz en la apertura de RPmods Games. tools/render.js genera fotogramas con Node y @napi-rs/canvas. tests/screens.js usa la misma biblioteca para capturas y pruebas de entrada simultánea.
 - La [ilustración de Ladyfuyu en RPMods Beat](https://github.com/RPmods/RPmodsBeat/blob/7d1f1012b74806ab074f89a52299cd94ddbfff2c/assets/ui/loading/ladyfuyu.webp) sirvió de referencia para el retrato, el vestuario y las poses. Se incluyen los avisos de licencia de Barlow Condensed y DM Sans junto a sus fuentes.
