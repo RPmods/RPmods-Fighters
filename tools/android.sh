@@ -39,11 +39,19 @@ for entry in game/*; do
     cp -R "$entry" "$TMP/assets/"
 done
 MANIFEST=android/AndroidManifest.xml
-# PRs use a disposable signing key. Keep the installed game's save sandbox intact.
+# Disposable signing keys cannot replace a previous install. Keep every
+# test channel separate, reserving the stable ID for a persistent key.
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+channel=""
 if [[ "${GITHUB_EVENT_NAME:-}" == pull_request || "${PREVIEW:-}" == 1 ]]; then
     OUT="RPmods-Fighters-$VERSION-preview.apk"
-    sed -e 's/package="games.rpmods.fighters.bloom"/package="games.rpmods.fighters.bloom.preview060"/' \
-        -e 's/android:label="RPmods Fighters Bloom"/android:label="RPmods Fighters Prueba 0.6"/' \
+    channel=preview
+elif [[ -z "${SIGN_STORE_B64:-}" ]]; then
+    channel=test
+fi
+if [[ -n "$channel" ]]; then
+    sed -e "s/package=\"games\.rpmods\.fighters\.bloom\"/package=\"games.rpmods.fighters.bloom.$channel${VERSION//./_}\"/" \
+        -e "s/android:label=\"RPmods Fighters Bloom\"/android:label=\"RPmods Fighters $VERSION $channel\"/" \
         "$MANIFEST" > "$TMP/AndroidManifest.xml"
     MANIFEST="$TMP/AndroidManifest.xml"
 fi
