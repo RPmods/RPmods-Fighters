@@ -1,23 +1,18 @@
-# Duelo de Ladyfuyu · 0.4.0 en desarrollo
+# Continuidad de RPmods Fighters Bloom 0.4.0
 
-Rama `engine/ladyfuyu-040`, base `v0.3.0`. Para retomar, lee este archivo y `git log -6 --oneline`. La versión publicada 0.3.0 sigue disponible. Antes de publicar la siguiente hay que comprobar el motor en Android.
+El trabajo por hitos está en `engine/ladyfuyu-040`, PR #3, a partir de `v0.3.0`. Para continuar tras la integración, parte del último main y revisa las ejecuciones Android y Prueba en Android 13 para el commit correspondiente. El APK se publica en Releases. Si el proyecto cambia, consulta el historial antes de retomar.
 
-1. Entradas y tiempos. En salto ↓ ← C es la picada fuerte con recuperación vulnerable al fallar. ↓ → C lanza un abanico diagonal. ↓ → A mantiene la picada rápida. Invertir horizontales mirando a la izquierda. Hay más recuperación en golpes normales y más separación en las ráfagas.
-2. Siguiente paso. Integrar el núcleo C++ nativo de simulación a 60 Hz, probar en Linux y Android, completar los dibujos de Ladyfuyu y las poses de selección y revisar el consumo de memoria.
-3. Ejecutar `node --test tests/engine.test.js` y `CHROME_BIN=/ruta/a/chrome node tests/browser.cjs` con playwright-core. Las pruebas gráficas usan `node tests/screens.js` con @napi-rs/canvas.
+## Arquitectura y edición
 
-## Hito del simulador
+- El recorrido de los dedos se conserva en game/controls.js. Fight.read en game/engine.js convierte la entrada en comandos orientados a la rival. El reloj, los eventos de fin de ronda, la IA y la simulación de referencia siguen en JavaScript.
+- El núcleo Android en native/duel.cpp resuelve a las cinco peleadoras, gravedad, movimiento, colisiones, retroceso, recuperación, ventanas de impacto, cancelaciones, proyectiles, MAX, daño y guardia. game/native.js envía un estado acotado por paso a través del único método JNI. El puente se usa sin conexión con archivos locales.
+- Las tablas compiladas salen de native/table.cjs y de las definiciones de movimientos en game/engine.js. No editar build/table.hpp. La lista de campos del protocolo está en game/native.js. Mantener las dos simulaciones sincronizadas al cambiar reglas.
+- Las poses de Ladyfuyu se eligen en fuyuFrame en game/battle.js. Las hojas lv1 y lv2 corresponden al traje base y cr1 y cr2 al de festival. Índices 48–63 para aire y aterrizaje, 64–79 para suelo. Las demás peleadoras mantienen 48 poses por traje. Los rectángulos de cada cuadro están en game/rects.js.
+- Los cinco atlas stance tienen cuatro ilustraciones cada uno. El lobby y el selector usan la misma función portrait. El vestidor tiene una única vista previa compacta. Los recursos antiguos se conservan en Git y se omiten del APK.
+- Para extender la revisión al resto del plantel, empezar por una secuencia de una sola luchadora y sus dos atuendos. Comparar alcance, pie de apoyo y recuperación a ambos lados antes de pasar a la siguiente.
 
-El motor en native/duel.cpp resuelve las cinco luchadoras, colisiones, inercia, recuperación, cancelaciones, proyectiles, MAX, daño y guardia. game/native.js transporta el estado una vez por paso. Los comandos, la IA, el reloj y la presentación siguen en game/engine.js. El navegador conserva el camino de referencia. Las tablas salen de native/table.cjs. Ejecutar bash tools/native-test.sh para validar la ruta C++ en Linux. Pasaron 22 pruebas con 44 151 pasos nativos. Falta enlazar la biblioteca en el APK.
+## Comprobar una entrega
 
-## Hito Android
+Ejecutar los comandos del README. La ruta C++ se prueba con bash tools/native-test.sh y la referencia con node --test tests/engine.test.js. La prueba de pantalla usa node tests/screens.js con @napi-rs/canvas. En Práctica se ve el motor, los FPS y el tiempo de simulación. Para comparar Alta y Ligera prueba el mismo escenario y las mismas rivales en un dispositivo físico. El ritmo de la simulación es fijo, la tasa de presentación depende del equipo.
 
-Integrado el motor con JNI. Compilar con bash tools/android.sh en Linux x64 con JDK 17, plataforma y Build Tools 35, Android NDK 27 o posterior y Node. La verificación del emulador exige C++ tick OK en el registro durante un combate. Identificador de pruebas games.rpmods.fighters.bloom. No publicar hasta conectar las poses y el selector.
-
-## Hito del selector
-
-Los cinco personajes tienen un atlas stance de cuatro dibujos. Lobby, versus, carga, retratos y presentación usan el cabello corregido de Wizz y Gizz. La ficha de Ladyfuyu de RPmods Beat guía sus lazos, abanico y cabello. Se incluye calidad ligera. El vestidor comparte un único atlas de vista previa. El juego carga las hojas lv1 y lv2 para Ladyfuyu y cr1 y cr2 para su traje rojo. Siguiente paso, enlazar las nuevas poses de combate.
-
-## Hito de animación y rendimiento
-
-Completados los 64 dibujos adicionales de Ladyfuyu en combate. Acumulado de 544 cuadros de combate y 20 dibujos de presentación. El selector usa secuencias, las poses de ataque respetan la pausa al impacto y los arcos de los abanicos se acompañan con pétalos. Práctica muestra FPS y tiempo de simulación, incluida la comunicación con JNI. Las ilustraciones obsoletas quedan fuera del APK. Verificar con el emulador y registrar los resultados.
+El identificador de prueba es games.rpmods.fighters.bloom. El flujo de publicación usa una clave temporal si no hay secretos de firma. No desinstalar una versión anterior para conservar sus datos. La prueba del emulador exige C++ tick OK en el registro durante una pelea.
