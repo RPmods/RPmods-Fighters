@@ -28,17 +28,16 @@ function scenery(im,shift=0){
 }
 const bindings={
  A:'Puño rápido',B:'Patada rápida',C:'Puño fuerte',D:'Patada fuerte',
- AB:'Esquiva',BC:'Modo MAX',CD:'Derribo',AC:'Especial',BD:'Secundaria',AD:'Súper',
- S:'Especial',R:'Secundaria',U:'Súper',H:'Oculto de Ladyfuyu'
+ AB:'Esquiva',BC:'Modo MAX',CD:'Derribo',AC:'Puños para MAX'
 };
 const defaultPad=[
- ['joy',149,553,113],['A',1036,633,50],['B',1150,611,50],['C',996,523,49],['D',1109,501,49],
- ['S',1213,493,44],['R',1200,388,45],['U',1083,389,45],['AB',923,638,44],
- ['BC',963,402,44],['CD',880,515,44]
+ ['joy',159,548,122],['A',1016,626,53],['B',1140,603,53],['C',979,501,53],['D',1104,478,53],
+ ['AC',1215,436,44],['AB',897,635,46],['CD',857,509,46],['BC',1019,377,47]
 ];
-const keyMap={KeyJ:'A',KeyK:'B',KeyU:'C',KeyI:'D',KeyL:'S',KeyO:'R',KeyP:'U',KeyH:'H',Space:'AB',KeyM:'BC',KeyN:'CD',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'up',KeyA:'left',KeyD:'right',KeyS:'down',KeyW:'up'};
+const keyMap={KeyJ:'A',KeyK:'B',KeyU:'C',KeyI:'D',KeyL:'AC',Space:'AB',KeyM:'BC',KeyN:'CD',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'up',KeyA:'left',KeyD:'right',KeyS:'down',KeyW:'up'};
+let route=[];
 let touches=new Map(),keys={},taps={},draft,chosen=0,picker=false,editFrom='settings',drag=null;
-function resetKeys(){keys={};touches.clear();taps={};drag=null}
+function resetKeys(){route=[];keys={};touches.clear();taps={};drag=null}
 function pause(){if(mode==='fight')go('pause');else if(mode==='pause')go('fight')}
 function padItem(index,editing=false){
  const [name,x,y,r]=defaultPad[index],v=(editing?draft:profile.pad)?.[index]||{};
@@ -53,25 +52,32 @@ function closestButton(x,y,edit){
  let nearest=null,dist=edit?1.05:1.19;
  for(let i=0;i<defaultPad.length;i++){
   const b=padItem(i,edit),d=Math.hypot(b.x-x,b.y-y)/b.r;
-  if(d<dist){dist=d;nearest=b}
+  if(d<dist||(!edit&&!i&&d<1.5)){dist=d;nearest=b}
  }
  return nearest
 }
 function stick(t,x,y){
  const b=padItem(0),dx=x-b.x,dy=y-b.y,r=Math.max(Math.hypot(dx,dy),b.r*.67);
- t.x=dx/r;t.y=dy/r
+ t.x=dx/r;t.y=dy/r;
+ const angle=Math.atan2(dy,dx)*4/Math.PI;
+ const near=t.sector!=null&&Math.min(Math.abs(angle-t.sector),8-Math.abs(angle-t.sector))<.575;
+ const sector=near?t.sector:Math.round(angle);
+ t.sector=Math.hypot(dx,dy)<b.r*(profile.pad?.[0]?.dead??.145)?null:sector;
+ const d=t.sector==null?5:[6,3,2,1,4,7,8,9][(sector+8)%8];
+ if(d!==t.dir){route.push(d);if(route.length>32)route.shift();t.dir=d}
 }
 function put(v,k){
- if(k.length===2){v[k[0]]=true;v[k[1]]=true}
+ if(k.length===2&&k!=='up'){v[k[0]]=true;v[k[1]]=true}
  else v[k]=true
 }
 function input(clear=false){
- const v={...taps};if(clear)taps={};
+ const v={...taps,pulses:taps,path:route};if(clear){taps={};route=[]}
  for(const k of Object.values(keys))put(v,k);
  for(const t of touches.values()){
   if(t.k==='joy'){
-   if(Math.abs(t.x)>.31)v[t.x<0?'left':'right']=true;
-   if(Math.abs(t.y)>.43)v[t.y<0?'up':'down']=true;
+   const dx=(t.dir-1)%3-1;
+   if(dx)v[dx<0?'left':'right']=true;
+   if(t.dir<4)v.down=true;if(t.dir>6)v.up=true;
   }else put(v,t.k)
  }
  v.x=(v.right?1:0)-(v.left?1:0);return v
@@ -88,7 +94,7 @@ canvas.onpointerdown=e=>{
   chosen=b.index;drag={pointer:e.pointerId,dx:b.x-x,dy:b.y-y};return
  }
  const t={k:b.k,index:b.index};
- if(t.k==='joy'){stick(t,x,y);if(t.y<-.43)taps.up=true}
+ if(t.k==='joy'){if([...touches.values()].some(u=>u.k==='joy'))return;stick(t,x,y)}
  else put(taps,t.k);
  touches.set(e.pointerId,t)
 };
@@ -100,9 +106,10 @@ canvas.onpointermove=e=>{
   draft[chosen].y=y+drag.dy-Math.max(0,bleedY-8);
   return
  }
- const t=touches.get(e.pointerId);if(t?.k==='joy'){const old=t.y;stick(t,x,y);if(t.y<-.43&&old>=-.43)taps.up=true}
+ const t=touches.get(e.pointerId);if(t?.k==='joy'){for(const point of e.getCoalescedEvents?.()||[])stick(t,...getXY(point));stick(t,x,y)}
 };
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+ if(touches.get(e.pointerId)?.k==='joy')route.push(5);
  touches.delete(e.pointerId);if(drag?.pointer===e.pointerId)drag=null
 };
 window.onkeydown=e=>{
@@ -129,11 +136,11 @@ function drawPad(edit=false){
    }
    circle(x+(joy?joy.x:z.x)*r*.55,y+(joy?joy.y:z.up?-1:z.down?1:0)*r*.55,r*.42,'#8493bdbb',white,3)
   }else{
-   const player=edit?null:duel.p[0],lit=player&&(k==='H'?hiddenReady(player):(k==='U'||k==='BC')&&player.power>=100);
-   const c=sel&&edit?gold:lit?gold:k.length===2?'#94e7ff':('SRU'.includes(k)?roster[selection[0]].light:white);
+   const player=edit?null:duel.p[0],lit=player&&(k==='AC'?player.max>0&&player.power>=100:k==='BC'&&player.power>=100&&!player.max);
+   const c=sel&&edit?gold:lit?gold:k.length===2?'#94e7ff':white;
    if(lit)halo(x,y,r*1.55,'#ffa62c');
    circle(x,y,r,sel?c:'#0e1331d4',c,sel?4:2);circle(x,y,r-5,null,soft);
-   title(k==='H'?'MAX 2':k.split('').join('+'),x,y-2,r*(k.length===2||k==='H'?.55:.86),sel?ink:c,'center',r*1.62)
+   title(k.split('').join('+'),x,y-2,r*(k.length===2?.55:.86),sel?ink:c,'center',r*1.62)
   }
   ctx.restore()
  })
@@ -141,9 +148,7 @@ function drawPad(edit=false){
 function controls(){
  drawPad();
  button(592,106,96,53,'',pause);box(629,120,7,24,white);box(644,120,7,24,white);
- if(hiddenReady(duel.p[0])){
-  button(367,134,185,56,'MAX 2',()=>{taps.H=true},true)
- }
+ if(hiddenReady(duel.p[0]))label('MAX 2   D  B  C  C  ↑',394,157,20,gold,'center')
 }
 function openEditor(){
  editFrom=mode;picker=false;chosen=0;
@@ -167,7 +172,7 @@ function editor(){
  adjust(240,'Tamaño  '+Math.round(b.r/base*100)+' %',d=>v.r=clamp(b.r+base*.1,base*.65,base*1.55));
  adjust(575,'Opacidad  '+Math.round(b.opacity*100)+' %',d=>v.opacity=clamp(b.opacity+d*.1,.26,1));
  if(chosen)button(914,109,311,57,'ASIGNAR   /   '+b.k.split('').join('+'),()=>picker=true);
- else label('Toca un botón para asignarlo',1068,138,18,pale,'center');
+ else adjust(914,'Zona muerta  '+Math.round((v.dead??.145)*100)+' %',d=>v.dead=clamp((v.dead??.145)+d*.025,.07,.37));
  drawPad(true);
  if(picker){
   zones=[];full('#05081bf4');pageHeader('ASIGNAR BOTÓN',()=>picker=false);

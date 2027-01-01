@@ -2,22 +2,32 @@
 'use strict';
 const roster = [
   {name:'Wizz',color:'#ff3657',light:'#ffb090',role:'Combate cercano',skill:'Impacto carmesí',rise:'Ascenso ígneo',super:'Sol escarlata',speed:5.5,quote:'Un solo golpe puede cambiarlo todo.'},
-  {name:'Gizz',color:'#ae69ff',light:'#e4c0ff',role:'Control y engaño',skill:'Prisma lunar',rise:'Paso espectral',super:'Eclipse gemelo',speed:6.15,quote:'Entonces tendrás que encontrarme primero.'},
-  {name:'Ladyfuyu',color:'#ff76c4',light:'#ffd4ec',role:'Abanico y ataque aéreo',skill:'Abanico de glicina',rise:'Flor ascendente',super:'Vendaval de seda',speed:5.85,quote:'Cada pétalo guarda un secreto.'}
+  {name:'Gizz',color:'#ae69ff',light:'#e4c0ff',role:'Bastón y espejismos',skill:'Prisma lunar',rise:'Paso espectral',super:'Eclipse gemelo',speed:6.15,quote:'Entonces tendrás que encontrarme primero.'},
+  {name:'Ladyfuyu',color:'#ff76c4',light:'#ffd4ec',role:'Abanico y ataque aéreo',skill:'Abanico de glicina',rise:'Flor ascendente',super:'Vendaval de seda',speed:5.85,quote:'Cada pétalo guarda un secreto.'},
+  {name:'Wizz · Capa',color:'#ed6140',light:'#ffd69a',role:'Portales y emboscadas',skill:'Umbral rojo',rise:'Fisura',super:'Salto dimensional',speed:5.15},
+  {name:'Akira',color:'#69cdff',light:'#bcefff',role:'Hielo y control de espacio',skill:'Aguja polar',rise:'Muralla de hielo',super:'Frente glaciar',speed:5.25}
 ];
-const prefix=['w','g','f'];
+const prefix=['w','g','f','v','i'],WORLD=2740,SPAN=908;
+const secondDM=['Puño del eclipse','Órbita violeta','Danza de los pétalos','Dos horizontes','Noche boreal'];
+// Motions use numpad directions relative to the opponent. A diagonal is optional.
+const patterns=[/236214236$/, /214214$/, /236214236$/, /214236$/, /214214236$/];
+function motion(path){
+ return path.replace(/5/g,'').replace(/(.)\1+/g,'$1')
+  .replace(/2[13]?6/g,'236').replace(/2[13]?4/g,'214')
+  .replace(/([46])[13](?=2)/g,'$1')
+}
 const hiddenReady=p=>p.id===2&&p.hp<=250&&p.max>0&&p.power>=100;
 const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
 function move(pose,start,active,end,damage,reach,stun,push,level,extra={}){
  return {pose,start,active,end,damage,reach,stun,push,level,...extra};
 }
 const moves={
- A:move(9,4,4,13,43,151,14,12,1),
- B:move(13,6,5,19,55,180,16,18,1),
- C:move(10,10,6,29,101,177,23,27,2,{lunge:3}),
- D:move(13,12,6,34,122,210,24,48,2),
- lowA:move(5,5,5,15,36,141,15,12,1,{low:1}),
- lowB:move(14,6,5,17,44,171,16,14,1,{low:1}),
+ A:move(9,6,4,18,43,151,14,12,1),
+ B:move(13,8,5,24,55,180,16,18,1),
+ C:move(10,12,6,34,101,177,23,27,2,{lunge:3}),
+ D:move(13,15,6,40,122,210,24,48,2),
+ lowA:move(5,6,5,19,36,141,15,12,1,{low:1}),
+ lowB:move(14,8,5,21,44,171,16,14,1,{low:1}),
  lowC:move(11,9,5,31,87,146,23,26,2,{lift:10}),
  lowD:move(14,11,6,35,94,221,33,46,2,{low:1,lift:6,fall:1}),
  airA:move(9,4,8,18,52,144,18,11,1,{high:1}),
@@ -25,23 +35,34 @@ const moves={
  airC:move(10,7,10,24,87,154,20,13,2,{high:1}),
  airD:move(13,9,11,27,101,183,21,19,2,{high:1}),
  grab:move(10,4,3,32,126,109,36,86,3,{lunge:4,grab:1,lift:9,fall:1}),
- wS:move(10,8,10,36,138,178,26,71,3,{lunge:10}),
+ wS:move(10,10,10,41,138,178,26,71,3,{lunge:10}),
  wR:move(11,6,9,45,146,162,33,43,3,{lift:14,inv:7,rise:1,fall:1}),
  gS:move(15,13,1,37,104,0,24,40,3,{shot:1}),
  gR:move(13,11,8,35,106,191,26,38,3,{inv:10,blink:1,high:1}),
- wU:move(15,10,19,56,282,260,40,95,4,{inv:13,lunge:11,lift:10,fall:1}),
- gU:move(15,12,1,51,250,0,41,90,4,{inv:13,shot:1,lift:10,fall:1}),
  blow:move(13,15,6,40,132,215,38,103,2,{fall:1,lift:9,lunge:2}),
  airBlow:move(31,10,11,30,114,184,31,83,2,{fall:1,lift:7,high:1}),
  fS:move(41,12,1,38,98,0,21,29,3,{shot:1,fan:1}),
  fR:move(42,7,13,46,134,151,34,47,3,{lift:13,inv:6,rise:1,fall:1}),
  airFan:move(43,5,17,32,116,164,27,41,3,{high:1,dive:1}),
- fU:move(41,8,21,57,275,185,42,86,4,{inv:10,lunge:14,lift:11,fall:1}),
+ vS:move(10,14,9,42,119,186,27,32,3,{blink:1,inv:8}),
+ vR:move(41,18,1,46,123,0,29,58,3,{shot:1,lift:5,fall:1}),
+ iS:move(41,15,1,42,92,0,24,29,3,{shot:1,chill:1}),
+ iR:move(42,9,9,44,121,184,30,51,3,{lift:12,inv:8,fall:1,chill:1}),
  fH:move(43,23,14,66,408,157,52,119,5,{inv:11,lift:14,fall:1,hidden:1})
 };
+// A flurry has distinct contact windows and a single launch on its last hit.
+for(let id=0;id<prefix.length;id++){
+ for(const kind of ['U','X','V']){
+  const boosted=kind==='X',alt=kind==='V',hits=(alt?[2,5,4,3,6]:[3,4,5,3,4])[id]+(boosted?3:0);
+  const gap=alt?9:7,start=alt?16:11,active=gap*(hits-1)+6;
+  const damage=Math.round((boosted?425:alt?320:286)/(hits*.83));
+  moves[prefix[id]+kind]=move(41,start,active,start+active+23,damage,id===1?229:190,38,91,4,
+   {inv:boosted?16:10,lunge:alt?9:id===2?16:13,lift:alt?15:10,fall:1,hits,gap,boosted,alt,blink:id===3,chill:id===4})
+ }
+}
 function actor(id,x,facing,power=0){
  return {id,x,facing,power,y:0,vy:0,hp:1000,trail:1000,vx:0,attack:null,t:0,stun:0,guard:0,fall:0,roll:0,run:false,duck:false,block:false,
-  max:0,sequence:[],downTime:0,wakeup:0,land:0,recoil:0,combo:0,walk:0,prev:{},commands:[],buffer:null,lastTap:-99,pose:0,hit:false,energy:0,ghost:0,guardGauge:100};
+  max:0,sequence:[],history:[],back:-99,hop:0,chill:0,contacts:0,chain:0,downTime:0,wakeup:0,land:0,recoil:0,combo:0,walk:0,prev:{},commands:[],buffer:null,lastTap:-99,pose:0,hit:false,energy:0,ghost:0,guardGauge:100};
 }
 class Fight{
  constructor(first,second,difficulty=1,random=Math.random){
@@ -49,7 +70,7 @@ class Fight{
  }
  reset(){
   this.round++;this.tick=0;this.clock=60*60;this.freeze=0;this.winner=null;this.shots=[];
-  this.p=this.ids.map((id,i)=>actor(id,i?930:350,i?-1:1,this.p?this.p[i].power:0));
+  this.p=this.ids.map((id,i)=>actor(id,WORLD/2+(i?241:-241),i?-1:1,this.p?this.p[i].power:0));
   this.decision=0;this.plan={};this.events=[];
  }
  emit(type,p,extra={}){this.events.push({type,x:p.x,y:p.y,id:p.id,side:this.p.indexOf(p),...extra})}
@@ -76,24 +97,34 @@ class Fight{
   return this.plan=z;
  }
  read(p,z){
-  const rel=(z.x||0)*p.facing,dir=(z.down?2:5)+rel;
-  if(p.dir!==dir){
-   if(dir===6){if(this.tick-p.lastTap<14)p.run=true;p.lastTap=this.tick}
-   p.commands.push([dir,this.tick]);p.dir=dir;
+  const rel=(z.x||0)*p.facing,dir=(z.down?2:z.up?8:5)+rel;
+  const log=v=>{p.history.push(v);if(p.history.length>11)p.history.shift()};
+  const pressed=k=>z[k]&&(!p.prev[k]||z.pulses?.[k]);
+  let jumped=pressed('up');
+  for(const d of [...(z.path||[]).map(v=>p.facing===1?v:v+2*(1-((v-1)%3))),dir]){
+   if(d===p.dir)continue;
+   const straight=p.dir===5||p.dir===undefined;
+   if(d===6&&straight){if(this.tick-p.lastTap<=14)p.run=true;p.lastTap=this.tick}
+   if(d===4&&straight){
+    if(this.tick-p.back<=14&&!p.y&&!p.attack&&!p.roll&&!p.guard&&!p.stun&&!p.hop&&!p.fall)p.hop=20;
+    p.back=this.tick
+   }
+   if(d>6&&!(p.dir>6))jumped=true;
+   if(d!==5)log('·↙↓↘←·→↖↑↗'[p.facing===1?d:d+2*(1-((d-1)%3))]);
+   p.commands.push([d,this.tick]);p.dir=d;
   }
-  p.commands=p.commands.filter(v=>this.tick-v[1]<23);
-  const cmd=p.commands.map(v=>v[0]).join(''),pressed=k=>z[k]&&!p.prev[k];
+  p.commands=p.commands.filter(v=>this.tick-v[1]<=38).slice(-24);
+  const last=p.commands.filter(v=>v[0]!==5).at(-1);
+  const cmd=last&&this.tick-last[1]<10?motion(p.commands.map(v=>v[0]).join('')):'';
+  const keys=['A','B','C','D'].filter(pressed);
+  if(keys.length)log(keys.join('+'));
   let key=['H','U','S','R','C','D','B','A'].find(pressed);
-  // Keep the two C presses separate. A completed command may cancel the
-  // opening normal, but can never break hitstun or another special.
   if(hiddenReady(p)){
-   const entry=pressed('up')?'8':key;
-   p.sequence=p.sequence.filter(([,t])=>this.tick-t<=38);
+   const entry=jumped?'8':key;
+   p.sequence=p.sequence.filter(([,t])=>this.tick-t<=42);
    if(entry)p.sequence.push([entry,this.tick]);
    if(entry==='8'&&p.sequence.slice(-5).map(a=>a[0]).join('')==='DBCC8')key='H';
   }else p.sequence=[];
-  // Two fingers may arrive on consecutive 60 Hz frames. Replace only
-  // the first normal during its startup, never after a hit has landed.
   const chord=(a,b)=>{
    if(!z[a]||!z[b]||!(pressed(a)||pressed(b)))return false;
    const old=p.attack;
@@ -104,24 +135,29 @@ class Fight{
   if(pressed('roll')||chord('A','B'))key='roll';
   else if(chord('B','C'))key='max';
   else if(chord('C','D'))key=p.y?'airBlow':'blow';
-  else if(chord('A','C'))key='S';
-  else if(chord('B','D'))key='R';
-  else if(chord('A','D'))key='U';
+  const ac=key&&key.length===1&&chord('A','C');
   if(key&&key.length===1){
-   if('ABCD'.includes(key)&&!p.y){
-    if(/23?652?3?6$/.test(cmd)||/23?623?6$/.test(cmd))key='U';
-    else if(/23?6$/.test(cmd))key='S';
-    else if(/21?4$/.test(cmd))key='R';
+   if('AC'.includes(key)){
+    if(!p.y&&patterns[p.id].test(cmd))key='V';
+    else if(!p.y&&cmd.endsWith('236236'))key=ac&&p.max?'X':'U';
+    else if(cmd.endsWith('236')&&(!p.y||p.id===2))key='S';
+    else if(!p.y&&cmd.endsWith('214'))key='R';
    }
    if(key==='H')key=hiddenReady(p)?'fH':null;
    else if(key==='S'&&p.id===2&&p.y>0)key='airFan';
-   else if(['U','S','R'].includes(key))key=prefix[p.id]+key;
+   else if(['U','X','V','S','R'].includes(key))key=prefix[p.id]+key;
    else if(p.y>0)key='air'+key;
    else if(z.down)key='low'+key;
    else if(key==='C'&&rel>0&&Math.abs(this.p[0].x-this.p[1].x)<106)key='grab';
   }
-  if(key)p.buffer={key,until:this.tick+8};
-  if(pressed('up')&&key!=='fH')p.jump=this.tick+4;
+  if(key){
+   // Allow two ticks for separate thumbs on A+C in MAX. The physical
+   // combination button already sends both presses in the same tick.
+   const wait=p.max&&key===prefix[p.id]+'U'&&!ac&&!z.U;
+   p.buffer={key,until:this.tick+8,from:this.tick+(wait?2:0)};
+   if(!wait)p.commands=[];
+  }
+  if(jumped&&key!=='fH')p.jump=this.tick+4;
   p.prev={...z};
  }
  step(a={},b=null){
@@ -133,15 +169,19 @@ class Fight{
   this.tick++;this.clock--;
   this.p.forEach((p,i)=>this.update(p,this.p[1-i],i?b:a));
   let [u,v]=this.p,dx=v.x-u.x;
-  if(Math.abs(dx)<83&&!u.roll&&!v.roll&&Math.abs(u.y-v.y)<125){
-   let sign=dx>=0?1:-1,mid=clamp((u.x+v.x)/2,123,1157);
-   u.x=mid-sign*41.5;v.x=mid+sign*41.5;
+  if(Math.abs(dx)<102&&!u.roll&&!v.roll&&Math.abs(u.y-v.y)<125){
+   let sign=dx>=0?1:-1,mid=clamp((u.x+v.x)/2,133,WORLD-133);
+   u.x=mid-sign*51;v.x=mid+sign*51;
+  }
+  if(Math.abs(v.x-u.x)>SPAN){
+   const sign=v.x>u.x?1:-1,mid=(u.x+v.x)/2;
+   u.x=mid-sign*SPAN/2;v.x=mid+sign*SPAN/2
   }
   const checks=[];
   this.p.forEach((p,i)=>{
    const q=this.p[1-i],m=p.attack,d=(q.x-p.x)*p.facing;
-   if(!m||p.hit||m.shot||p.t<m.start||p.t>=m.start+m.active)return;
-   if(d< -20||d>m.reach||Math.abs(q.y-p.y)>(m.rise?260:m.hidden?182:m.low?40:135)||m.grab&&(q.y||q.stun||q.guard)||q.duck&&p.key==='A')return;
+   if(!m||(p.hit&&(!m.hits||p.contacts>=m.hits||p.t<p.nextHit))||m.shot||p.t<m.start||p.t>=m.start+m.active)return;
+   if(d< -20||d>m.reach+(p.id===1&&m.level<=2&&!m.low?37:0)||Math.abs(q.y-p.y)>(m.rise?260:m.hidden?182:m.low?40:135)||m.grab&&(q.y||q.stun||q.guard)||q.duck&&p.key==='A')return;
    checks.push([p,q,m,false]);
   });
   this.shots=this.shots.filter(s=>{
@@ -149,7 +189,7 @@ class Fight{
    if(Math.abs(s.x-q.x)<(s.m.level===4?88:54)&&q.y<114&&!q.inv&&!q.fall){
     checks.push([s.owner,q,s.m,true]);return false;
    }
-   return s.x>-100&&s.x<1380;
+   return s.x>-100&&s.x<WORLD+100;
   });
   for(let h of checks)this.impact(...h);
   for(let p of this.p)p.pose=this.pose(p);
@@ -160,7 +200,7 @@ class Fight{
   }
  }
  update(p,q,z){
-  if(p.max)p.max--;
+  if(p.max)p.max--;if(p.chill)p.chill--;
   if(p.land)p.land--;
   if(p.wakeup)p.wakeup--;
   if(p.recoil)p.recoil--;
@@ -175,14 +215,17 @@ class Fight{
    }
   }
   if(p.ghost)p.ghost--;
-  if(!p.stun&&!p.attack&&!p.roll)p.facing=q.x>=p.x?1:-1;
+  if(!p.stun&&!p.attack&&!p.roll&&!p.hop){
+   const newSide=q.x>=p.x?1:-1;
+   if(newSide!==p.facing){p.commands=[];p.back=p.lastTap=-99;p.facing=newSide}
+  }
   if(p.buffer&&this.tick>p.buffer.until)p.buffer=null;
   if(p.fall){
    p.stun=Math.max(1,p.stun-1);
    if(!p.y&&!p.vy&&++p.downTime>=19){
     p.fall=p.stun=p.downTime=0;p.wakeup=7;p.inv=true;
    }
-   p.x=clamp(p.x,82,1198);return;
+   p.x=clamp(p.x,82,WORLD-82);return;
   }
   if(p.wakeup>3)p.inv=true;
   if(p.guard&&p.buffer?.key==='roll'&&p.power>=100){
@@ -190,26 +233,33 @@ class Fight{
   }
   if(p.stun||p.guard){
    if(p.stun)p.stun--;if(p.guard)p.guard--;
-   p.duck=p.guard&&z.down;p.x=clamp(p.x,82,1198);return;
+   p.duck=p.guard&&z.down;p.x=clamp(p.x,82,WORLD-82);return;
+  }
+  if(p.hop){
+   if(p.hop===20){p.vy=7;p.drift=-p.facing*8.4;p.run=false;this.emit('jump',p)}
+   if(p.hop>4)p.x=clamp(p.x+p.drift,82,WORLD-82);
+   p.hop--;return
   }
   if(!p.roll)p.guardGauge=Math.min(100,p.guardGauge+.17);
-  if(p.buffer&&this.tick<=p.buffer.until&&!p.roll){
+  if(p.buffer&&this.tick<=p.buffer.until&&this.tick>=p.buffer.from&&!p.roll){
    let k=p.buffer.key,m=moves[k],old=p.attack;
-   const chain=old&&p.hit&&!old.grab&&(m?.level>old.level||
-    (k!==p.key&&(old.level===1&&m?.level===1||p.max&&old.level===3&&m?.level===3)));
+   const chain=old&&p.hit&&!old.grab&&p.t<=old.start+old.active+5&&(m?.level>old.level||
+    (k!==p.key&&(old.level===1&&m?.level===1&&p.chain<1||p.max&&old.level===3&&m?.level===3)));
    if(k==='max'&&!p.max&&!p.y&&p.power>=100&&(!old||p.hit&&old.level<=2)){
     p.power-=100;p.max=480;p.attack=p.buffer=null;p.run=false;this.freeze=9;this.emit('max',p)
    }else if(k==='roll'&&!p.y&&!old){
     p.roll=24;p.rollDir=z.x||p.facing;p.buffer=null;this.emit('roll',p)
-   }else if(m&&(m.level<4||p.power>=100)&&(!m.hidden||hiddenReady(p))&&
+   }else if(m&&(m.level<4||p.power>=100)&&(!m.hidden||hiddenReady(p))&&(!m.boosted||p.max)&&
      (!old||chain||(m.hidden&&old.level<=2&&!old.grab))&&
      (k.startsWith('air')?p.y>0:!p.y)){
     if(chain&&m.level===3&&old.level===3)p.max=Math.max(0,p.max-90);
-    p.attack=m;p.key=k;p.t=0;p.hit=false;p.buffer=null;p.run=false;
+    p.chain=chain?p.chain+1:0;p.contacts=0;
+    if(m.level>=3)p.commands=[];
+    p.nextHit=0;p.attack=m;p.key=k;p.t=0;p.hit=false;p.buffer=null;p.run=false;
     if(m.level>=4){
      p.power-=100;this.freeze=m.hidden?26:17;
      if(m.hidden){p.max=0;p.jump=0;p.sequence=[];p.targetX=q.x}
-     this.emit('super',p,{hidden:m.hidden});
+     if(m.boosted)p.max=0;this.emit('super',p,{hidden:m.hidden,alt:m.alt,boosted:m.boosted});
     }
     else this.emit('swing',p,{lvl:m.level});
    }
@@ -218,9 +268,9 @@ class Fight{
    p.roll--;p.inv=p.roll>4;p.x+=p.rollDir*12;
   }else if(p.attack){
    let m=p.attack;p.t++;p.inv=p.t<=(m.inv||0);
-   if(m.lunge&&!p.hit&&p.t<=(p.key==='fU'?m.start+12:m.start+2)){
+   if(m.lunge&&(!p.hit||m.hits&&p.contacts<m.hits)&&p.t<=(m.hits?m.start+m.active-4:m.start+2)){
     // Avoid driving the leading shoulder through the defender at point blank.
-    p.x+=p.facing*Math.min(m.lunge,Math.max(0,(q.x-p.x)*p.facing-(m.grab?84:120)))
+    p.x+=p.facing*Math.min(m.lunge,Math.max(0,(q.x-p.x)*p.facing-(m.grab?98:158)))
    }
    if(m.dive&&p.t===3){p.vy=-10;p.drift=p.facing*10}
    if(m.hidden){
@@ -236,7 +286,7 @@ class Fight{
      this.emit('cast',p)
     }
    }
-   if(p.t>=m.end)p.attack=null;
+   if(p.t>=m.end){p.attack=null;p.contacts=0}
   }else{
    if(p.jump>=this.tick&&!p.y){
     p.vy=19.5;p.drift=(z.x||0)*7;p.jump=0;this.emit('jump',p)
@@ -247,17 +297,28 @@ class Fight{
     p.duck=!!z.down;
     p.block=z.x===-p.facing||!!z.block;
     if(!p.duck&&!z.block&&z.x){
-     p.walk=z.x;p.x+=z.x*roster[p.id].speed*(p.run||z.run?1.8:p.block?.69:1)
+     p.walk=z.x;p.x+=z.x*roster[p.id].speed*(p.chill?.59:1)*(p.run||z.run?1.8:p.block?.69:1)
     }
    }
   }
-  p.x=clamp(p.x,82,1198);
+  p.x=clamp(p.x,82,WORLD-82);
  }
  impact(p,q,m,shot){
   if(q.inv||q.fall)return;
   const counter=!!(q.attack&&q.t<q.attack.start&&!m.grab);
   if(m.hidden&&q.y)m={...m,damage:160,lift:8,push:136,stun:30};
   if(!shot||p.attack===m)p.hit=true;
+  if(m.hits){
+   if(!p.contacts){
+    // Once a dash connects, reserve the entire string even at maximum range.
+    const extra=p.t-m.start;
+    if(extra&&p.attack===m)p.attack=m={...m,active:m.active+extra,end:m.end+extra};
+   }
+   p.contacts++;p.nextHit=p.t+m.gap;
+   const final=p.contacts>=m.hits||p.nextHit>=m.start+m.active;
+   if(final)p.contacts=m.hits;
+   else m={...m,fall:0,lift:0,push:10,stun:m.gap+9,flurry:true}
+  }
   let dir=q.x>p.x?1:-1;
   let guard=(q.block||q.guard>0)&&!q.y&&!m.grab&&!m.hidden&&(!m.low||q.duck)&&(!m.high||!q.duck);
   if(guard){
@@ -267,26 +328,35 @@ class Fight{
   p.combo=guard?0:q.stun?p.combo+1:1;
   let dmg=guard?(m.level>2?Math.floor(m.damage*.1):0):Math.round(m.damage*(counter?1.12:1)*(p.max&&m.level<4?1.12:1)*Math.max(.47,1-.11*(p.combo-1)));
   q.hp=Math.max(guard?1:0,q.hp-dmg);
-  q.attack=null;q.roll=0;q.run=false;q.vx=dir*(guard?7:m.push*.27);
+  q.attack=null;q.roll=q.hop=0;q.run=false;q.vx=dir*(guard?7:m.push*.27);
   if(guard)q.guard=8+2*m.level;
   else {
+   if(m.chill)q.chill=96;
    q.guard=0;q.stun=m.stun+(counter?5:0);q.fall=!!m.fall;q.downTime=0;q.recoil=9;q.land=0;q.jump=0;
    if(m.lift||q.y){q.vy=m.lift||5;q.drift=0}
    q.buffer=null;
   }
-  this.freeze=Math.max(this.freeze,guard?3:3+m.level*2);
+  this.freeze=Math.max(this.freeze,m.flurry?3:guard?5:5+m.level*2);
   if(m.level<4)p.power=Math.min(300,p.power+(guard?6:11+4*m.level));
   q.power=Math.min(300,q.power+Math.round(dmg*.18)+3);
   this.emit(guard?'guard':'strike',p,{x:q.x-dir*32,y:q.y+(m.low?57:153),dir,damage:dmg,level:m.level,combo:p.combo,counter,hidden:m.hidden});
  }
  pose(p){
   if(p.fall)return p.y>0||p.vy?25:p.downTime<11?26:p.downTime<15?39:27;
-  if(p.stun)return p.recoil>5?7:p.recoil?37:24;
-  if(p.guard)return p.duck?5:4;
+  if(p.stun)return p.recoil>6?37:p.recoil>2?7:p.stun>4?24:36;
+  if(p.guard)return p.duck?5:p.guard>7?4:36;
+  if(p.hop)return p.hop>16?44:p.hop>8?45:p.hop>4?6:47;
   if(p.roll)return p.roll<6?3:6;
   const m=p.attack;
   if(m){
    const k=p.key,t=p.t-m.start,after=t-m.active;
+   if(m.hits){
+    if(t<0)return t<-4?40:8;
+    if(after>=0||p.contacts===m.hits)return after<5?(m.alt?42:41):after<10?33:36;
+    const n=Math.max(0,p.contacts-1);
+    if(p.nextHit-p.t<3&&p.contacts)return n%2?8:40;
+    return (m.alt?[11,35,42,10]:[41,9,10,15])[n%4]
+   }
    if(m.hidden)return p.t<4?44:t<0?42:after<0?43:after<7?47:40;
    if(k==='airFan')return t<0?45:43;
    if(k.startsWith('air'))return t<0?6:after<2?(k==='airD'?46:m.pose===13?31:m.pose):45;
@@ -304,4 +374,4 @@ class Fight{
   return (this.tick%64<32)?0:1;
  }
 }
-if(typeof module!=='undefined')module.exports={Fight,moves,roster,hiddenReady};
+if(typeof module!=='undefined')module.exports={Fight,moves,roster,hiddenReady,WORLD,SPAN,motion};

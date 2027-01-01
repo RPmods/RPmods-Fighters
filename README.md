@@ -1,58 +1,53 @@
-# RPmods Fighters · Arcade
+# RPmods Fighters · Duels
 
-**Android 0.2.0** · [Descargar el APK de prueba](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.2.0/RPmods-Fighters-0.2.0.apk) · [Todas las versiones](https://github.com/RPmods/RPmods-Fighters/releases)
+[Descargar RPmods-Fighters-0.3.0.apk](https://github.com/RPmods/RPmods-Fighters/releases/download/v0.3.0/RPmods-Fighters-0.3.0.apk) · [Versiones anteriores](https://github.com/RPmods/RPmods-Fighters/releases)
 
-![Selección de Ladyfuyu y Wizz](docs/seleccion.jpg)
+Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. Duels usa `games.rpmods.fighters.duels` para instalarse al lado de Arcade, que tenía firma temporal. Ambas aplicaciones conservan datos independientes.
 
-Juego de lucha 2D para Android 8 o superior con Android System WebView actualizado. Funciona en horizontal y sin conexión. La versión 0.1.1 se firmó con una clave temporal. Esta prueba usa otro identificador, `games.rpmods.fighters.arcade`, para poder instalarla al lado de la anterior. Cada aplicación conserva su propia partida. La versión Arcade empieza con 300 monedas.
+![Wizz con capa frente a Akira](docs/seleccion.jpg)
 
-**Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Toca las miniaturas de ambos lados para elegir a las dos luchadoras, confirma y elige el escenario. Gana quien se lleve dos rondas de 60 segundos. Hay tres dificultades en Ajustes, donde también puedes silenciar la narradora japonesa sin quitar los efectos ni la música.
+**Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Elige a ambas peleadoras y uno de los cuatro escenarios. Gana quien se lleve dos rondas de 60 segundos. Ajustes permite cambiar la dificultad o silenciar la narradora japonesa por separado.
 
-**Práctica** permite probar golpes sin límite de tiempo contra una rival inmóvil. Recuperas energía automáticamente y la rival se cura al terminar el combo. No se entregan monedas ni victorias. Reiniciar devuelve a ambas al centro.
+**Práctica** muestra tus últimos comandos, recupera energía y restaura la vida de la rival al terminar el combo. Ladyfuyu empieza en vida crítica para probar su técnica oculta. No se entregan monedas ni victorias.
 
-## Controles táctiles
+## Controles
 
-Abre **Controles** en el menú, Ajustes o la pausa. Arrastra cada botón o la palanca. Usa los signos menos y más para ajustar tamaño y opacidad por separado. Selecciona un botón, toca **Asignar** y elige un ataque, una combinación simultánea o una técnica. **Guardar** aplica los cambios en el dispositivo. La flecha descarta la edición. **Restablecer** recupera el diseño predeterminado y permite revisarlo antes de guardar.
+Abre Controles desde el menú, la pausa o Ajustes. Arrastra cada elemento para moverlo. Modifica el tamaño y la opacidad, y ajusta la zona muerta del centro de la palanca. Al seleccionar un botón, pulsa Asignar para vincular una pulsación simple o simultánea. Guarda para aplicar los cambios.
 
-![Editor de posición y tamaño](docs/controles.jpg)
+![Palanca y botones](docs/controles.jpg)
 
-| Entrada | Acción |
+| Entrada mirando a la derecha | Acción |
 | --- | --- |
-| Palanca | Arriba salta, abajo agacha. Dos toques hacia delante para correr. |
-| Atrás / abajo y atrás | Guardia de pie / baja. La barra fina muestra la resistencia de la guardia. |
+| → → / ← ← | Correr / salto atrás |
+| ← / ↙ | Guardia alta / baja |
 | A / B | Puño rápido / patada rápida |
-| C / D | Puño fuerte / patada fuerte. Abajo + D barre. |
-| Adelante + C | Agarre de cerca |
-| A+B | Rodar. Durante la guardia gasta una barra para escapar. |
-| B+C | Activa MAX con una barra. Dura 480 pasos de simulación y aumenta el daño de los golpes normales y especiales en un 12 %. |
-| C+D | Golpe de derribo en tierra o aire |
-| S o A+C | Especial principal. También abajo, adelante y ataque. |
-| R o B+D | Especial secundario. También abajo, atrás y ataque. |
-| U o A+D | Súper con una barra. También dos cuartos de círculo hacia delante y ataque. |
+| C / D | Puño fuerte / patada fuerte |
+| → + C de cerca / ↓ + D | Agarre / barrido |
+| A+B | Esquiva. Durante la guardia gasta una barra. |
+| C+D | Derribo en tierra o aire |
+| B+C | Activa MAX con una barra. Dura 480 pasos y aumenta el daño de normales y especiales un 12 %. |
+| ↓ → ↓ → + A | Desesperación por una barra |
+| ↓ → ↓ → + A+C en MAX | Versión reforzada. Consume MAX y otra barra. |
 
-Prueba A, B, C y S en cuanto conecte cada golpe. Los combos largos aplican reducción de daño. Golpear durante la preparación del rival da bonificación de contraataque. Se pueden acumular tres barras.
+Invierte izquierda y derecha cuando mires a la izquierda. Se aceptan cuartos de círculo con o sin diagonal intermedia. Prueba A, B, C y ↓ → + A al conectar cada golpe. Para jugar con teclado usa las flechas o WASD, J/K/U/I para A/B/C/D, espacio para A+B, M para B+C, L para A+C y N para C+D.
 
-## Técnicas
+## Peleadoras
 
-| Luchadora | S | R | U |
+| Peleadora | ↓ → + A | ↓ ← + A | Segunda desesperación |
 | --- | --- | --- | --- |
-| Wizz | Impacto carmesí avanza y golpea | Ascenso ígneo intercepta saltos | Sol escarlata empuja y derriba |
-| Gizz | Prisma lunar ataca a distancia | Paso espectral cruza al rival cercano | Eclipse gemelo dispara un prisma mayor |
-| Ladyfuyu | Abanico de glicina lanza un proyectil. En el aire ataca en picada | Flor ascendente lanza al rival | Vendaval de seda carga con el abanico |
+| Wizz | Impacto carmesí | Ascenso ígneo | ↓→ ↓← ↓→ + A |
+| Gizz | Prisma lunar | Paso espectral | ↓← ↓← + A |
+| Ladyfuyu | Abanico de glicina | Flor ascendente | ↓→ ↓← ↓→ + A |
+| Wizz con capa | Umbral rojo | Fisura | ↓← ↓→ + A |
+| Akira | Aguja polar | Muralla de hielo | ↓← ↓← ↓→ + A |
 
-![Ladyfuyu lanza el abanico](docs/duelo.jpg)
+Ladyfuyu se lanza en picada con ↓ → + A en el aire. Su primera desesperación conecta cinco impactos y la versión MAX ocho. Con 25 % de vida o menos, MAX activo y una barra disponible, pulsa D, B, C, C, ↑ para Lluvia de glicinas. Akira ralentiza con hielo durante 96 pasos. Gizz tiene alcance adicional con su bastón y Wizz con capa atraviesa a su rival a corta distancia.
 
-### Oculto de Ladyfuyu · Lluvia de glicinas
+![Duelo en Corona de hielo](docs/duelo.jpg)
 
-1. Elige **Práctica** y toca la tercera miniatura del lado izquierdo. Ladyfuyu empieza con 25 % de vida y tres barras. En un duelo necesitas tener como máximo 25 % de vida y dos barras antes de activar MAX.
-2. Pulsa **B+C** para activar MAX. Conserva otra barra para el oculto.
-3. Cerca de la rival pulsa **D, B, C, C, ↑** en menos de 39 pasos de simulación. Suelta C entre pulsaciones. También puedes tocar el botón contextual **MAX 2** o asignar **H** a un botón en Controles.
+## Vestidor y misiones
 
-Ladyfuyu salta hacia la posición que tenía su rival al iniciar el ataque. La caída atraviesa la guardia. Rodar a tiempo evita el golpe. Si alcanza a la rival en el aire, la expulsa con menos daño. Si falla, Ladyfuyu queda expuesta durante la recuperación.
-
-## Auras
-
-Cada victoria concede 100 monedas y cada derrota 50. Una invocación cuesta 100 y devuelve 35 por un duplicado. Las seis auras son cosméticas. Las probabilidades por categoría son 70 % rara, 25 % épica y 5 % legendaria. No hay cuentas, compras ni servidores.
+La primera invocación te da un traje para tu protagonista. Las siguientes tienen un 25 % de probabilidad de dar un traje nuevo hasta completar los cinco. El resto son auras con rarezas relativas del 70 %, 25 % y 5 %. Una repetida devuelve 35 monedas. Cada invocación cuesta 100 monedas. Ganar un duelo otorga 100 y perderlo otorga 50. Las cuatro misiones se cobran una vez. Trajes y auras son cosméticos y no requieren compras.
 
 ## Compilación y verificación
 
