@@ -205,7 +205,7 @@ function warmDuel(){
  clearPieces();
  for(let i=0;i<2;i++){
   const id=selection[i],alt=!i&&profile.worn[id],sheet=actorSheets[id+(alt?5:0)];
-  mirrorTint=!!i&&selection[0]===id&&!profile.worn[id];
+  if(!alt)continue;
   for(let j=0;j<atlas[sheet].length;j++)piece(sheet,j);
   if(id===3)piece(alt?'winter':'gear',0);
   if(id===2)piece('gear',alt?1:2);

@@ -1,22 +1,22 @@
-# Continuidad de RPmods Fighters Bloom 0.6.1
+# Continuidad de RPmods Fighters Bloom 0.7.0
 
-La rama feature/pulido-061 parte de 69ccce5, el segundo commit del PR #5. Revisa el estado de main, la rama de trabajo y las comprobaciones Android antes de continuar.
+Esta revisión parte del código del PR #7. Android y GitHub Pages comparten los mismos dibujos y controles.
 
 ## Arquitectura y edición
 
 - El recorrido de los dedos se conserva en game/controls.js. Fight.read en game/engine.js convierte la entrada en comandos orientados a la rival. El reloj, los eventos de fin de ronda, la IA y la simulación de referencia siguen en JavaScript.
 - El núcleo Android en native/duel.cpp resuelve a las cinco peleadoras, gravedad, movimiento, colisiones, retroceso, recuperación, ventanas de impacto, cancelaciones, proyectiles, MAX, daño y guardia. game/native.js envía un estado acotado por paso a través del único método JNI. El puente se usa sin conexión con archivos locales.
 - Las tablas compiladas salen de native/table.cjs y de las definiciones de movimientos en game/engine.js. No editar build/table.hpp. La lista de campos del protocolo está en game/native.js. Mantener las dos simulaciones sincronizadas al cambiar reglas.
-- game/rig0.webp a rig4.webp contienen las partes de los cinco trajes base, en el orden de roster. Los alternativos están en rig5.webp a rig9.webp. Los accesorios se comparten desde gear.webp y winter.webp. game/atlas.js define los recortes en píxeles y puntos de anclaje normalizados. Al editar una textura revisa también sus anclajes.
-- game/actor.js registra las articulaciones, limita el alcance de cada par de segmentos con limb y floorHip y gira la bota por separado. En game/motion.js las claves de entries están en segundos y grados. introPose anima las presentaciones y la confirmación. travelPose usa la distancia recorrida desde el inicio del paso. guards fija el ancho de cada postura. retreats define la longitud de cada medio paso y el gesto de la retirada. retreatHop sigue los 20 pasos del salto sin modificar la física. recordMovement se actualiza junto a la simulación. Conserva las pausas de impacto al ajustar las transiciones.
-- game/art.js dibuja los retratos hero para diálogos, carga y resultados. Los ojos son parte del dibujo. Las hojas antiguas de poses permanecen en el repositorio y tools/android.sh las excluye de la APK.
-- En el protocolo 501, guardAt contiene el instante en que se pulsó atrás y perfect identifica la guardia precisa. Prueba ambas orientaciones y ambos motores al cambiar la ventana o el daño.
-- Las copias de fondo y retratos se invalidan al cambiar de pantalla o tamaño. warmDuel prepara los recortes de combate a escala para las dos rivales elegidas.
+- Las cinco variantes principales usan `game/cels.js`. En `game/celIJ.webp`, I es el índice de la peleadora y J es la hoja. Cada fila de `game/frames.js` contiene x, y, ancho, alto y el eje horizontal en píxeles. El suelo coincide con el borde inferior del recorte. Mantén el margen transparente para que el filtrado no arrastre píxeles vecinos.
+- La hoja 0 reúne espera, transición y carrera. La 1 contiene ataques normales, la 2 defensa, caída y salto, y la 3 esquiva, técnicas y victoria. La 5 tiene dos pasos de ocho cuadros, primero retirada y después avance. El índice de combate equivale a 16 × J más el número del dibujo. La hoja 4 corresponde a `introPoseI.webp` y tiene nueve cuadros independientes de presentación.
+- El avance de las poses depende de la distancia recorrida o del tiempo del ataque. La simulación se detiene durante el impacto. Comprueba la imagen exacta en el paso de contacto antes de cambiar el alcance de un golpe.
+- `prepareCels` conserva solo los grupos necesarios para el duelo actual. Hay que mantener el empaquetado de tools/web.cjs y tools/android.sh en sincronía. Los archivos rig0 a rig4 quedan como material de archivo en Git. Los trajes alternativos todavía usan rig5 a rig9, actor.js, atlas.js y motion.js.
+- Los eventos tech y reversal se definen en game/native.js. El último campo de strike vale 1 para interrupción y 2 para castigo. Cualquier cambio requiere probar JS y C++.
 
 ## Qué revisar en movimiento
 
 - Revisa la retirada manteniendo atrás, invirtiendo el paso y frenando en la esquina. Comprueba las dos orientaciones y ambos vestuarios.
-- En selección, espera un ciclo completo y confirma durante el giro del bastón. Los puntos de contacto se calculan con staffGrip. La curva cúbica evita que las articulaciones rebasen los ángulos definidos en entries.
+- En selección, espera un ciclo y confirma a mitad del movimiento. Verifica la continuidad de la cara al levantar el bastón de Gizz y al extender el puño de Wizz.
 - En Práctica compara ↙ + C y ↓ ← + C durante el salto de Ladyfuyu. Comprueba también guardia baja, aterrizaje y abanico hacia delante.
 - budgetEffects reduce las partículas tras una caída sostenida bajo 44 FPS y espera 2,5 segundos por encima de 53 para recuperar el detalle. No cambia la simulación ni la respuesta táctil.
 - En combate, dos muestras consecutivas de un segundo por debajo de 34 FPS activan una resolución interna reducida. Vuelve a la normal tras seis muestras de 55 FPS o más, o al salir. renderDensity mantiene la proyección táctil y los dedos pulsados. El emulador registra hasta seis muestras.

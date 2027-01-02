@@ -34,50 +34,17 @@ function halo(x,y,r,color){
 }
 const portraits=roster.map((_,i)=>'hero'+i);
 let selectedAt=[0,0],confirmedAt=null;
-// Leave the artist's eyes untouched. Dialogue uses mouth coordinates only.
-const marks=[
- [[664,463,36,-.29],[282,118,604]],[[587,368,37,-.06],[206,31,593]],
- [[662,362,40,.07],[307,46,564]],[[726,329,31,.12],[312,14,600]],
- [[678,352,30,.22],[322,27,612]]
-];
 const faces=[];
 function avatar(id,x,y,size){
- const [sx,sy,d]=marks[id][1],im=img[portraits[id]],k=im.width/1024;
+ const [left,top,w,,axis]=frameBounds['s'+id+'4'][0],d=201;
+ const sx=left+clamp(axis-d/2,0,w-d),sy=top,im=img[showcaseSheets[id]];
  box(x,y,size,size,roster[id].color);
  box(x,y,size,size,'#0a0c2c87');
  if(!faces[id]){
   const face=faces[id]=document.createElement('canvas');face.width=face.height=144;
-  face.getContext('2d').drawImage(im,sx*k,sy*k,d*k,d*k,0,0,144,144)
+  face.getContext('2d').drawImage(im,sx,sy,d,d,0,0,144,144)
  }
  ctx.drawImage(faces[id],x,y,size,size)
-}
-function speaking(id,t,s){
- const [x,y,w,tilt]=marks[id][0],index=Math.floor(t*24);
- if(index<0||index>=s.length||!/[a-záéíóúñü]/i.test(s[index]))return;
- const vowel=/[aeiouáéíóú]/i.test(s[index]);
- const gap=(.25+.75*Math.abs(Math.sin(17*t+id)))*(vowel?.39:.17)*w;
- ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
- ctx.beginPath();ctx.moveTo(-w*.45,0);ctx.quadraticCurveTo(0,-gap*.35,w*.44,0);
- ctx.quadraticCurveTo(0,gap*1.78,-w*.45,0);ctx.fillStyle='#782638';ctx.fill();
- ctx.clip();ctx.beginPath();ctx.ellipse(0,gap*.84,w*.31,gap*.48,0,0,TAU);
- ctx.fillStyle='#ed8591';ctx.fill();box(-w/2,-gap,w,gap*1.1,'#fff7e6');ctx.restore()
-}
-const fitted=[{},{}];
-function fittedArt(id,face,h){
- const item=fitted[face<0?1:0],key=id+'/'+face+'/'+h+'/'+zoom;
- if(item.key!==key){
-  const layer=item.layer||(item.layer=document.createElement('canvas'));
-  layer.width=Math.round(h*zoom*2/3);layer.height=Math.round(h*zoom);
-  const c=layer.getContext('2d');
-  c.setTransform(face,0,0,1,face===1?0:layer.width,0);
-  c.drawImage(img[portraits[id]],0,0,layer.width,layer.height);
-  c.globalCompositeOperation='destination-in';
-  const fade=c.createLinearGradient(0,0,layer.width,0);
-  fade.addColorStop(0,'#0000');fade.addColorStop(.105,'#000');fade.addColorStop(.93,'#000');fade.addColorStop(1,'#0000');
-  c.fillStyle=fade;c.fillRect(0,0,layer.width,layer.height);
-  item.key=key
- }
- return item.layer
 }
 function portrait(id,x,y,h,face=1,age=elapsed,text='',talkTime=0){
  const entry=1-Math.pow(1-clamp(age/.42,0,1),4);
@@ -85,18 +52,13 @@ function portrait(id,x,y,h,face=1,age=elapsed,text='',talkTime=0){
  const scale=h/1536;
  ctx.save();
  const px=x+face*(-104*(1-entry)+4.8*Math.sin(wave*.77)),py=y+9*(1-entry)+breath*4.1;
- if(['lobby','match','select','dialog','result'].includes(mode)&&
-    (mode!=='dialog'||elapsed<2.32||elapsed>2.67)){
-  const im=fittedArt(id,face,h);
-  const dx=Math.round(canvas.width/2+(px-640)*zoom-im.width/2),dy=Math.round(canvas.height/2+(py-360)*zoom);
-  ctx.setTransform(1,0,0,1,dx,dy);ctx.drawImage(im,0,0);
-  if(face<0)ctx.translate(im.width,0);
-  ctx.scale(face*im.width/1024,im.height/1536)
- }else{
-  ctx.translate(px,py+h);ctx.scale(face*scale,scale);ctx.translate(-512,-1536);
-  ctx.drawImage(img[portraits[id]],0,0,1024,1536)
+ if(['load','dialog','result','fight','ko','pause'].includes(mode)){
+  const frame=mode==='fight'||mode==='pause'?8:Math.round(gesture(text?talkTime+.54:age,id));
+  drawPortraitCel(id,frame,px,py,h*.79,face);
+  ctx.restore();return
  }
- if(text)speaking(id,talkTime,text);
+ ctx.translate(px,py+h);ctx.scale(face*scale,scale);ctx.translate(-512,-1536);
+ ctx.drawImage(img[portraits[id]],0,0,1024,1536);
  ctx.restore()
 }
 function flourish(x,y,size,color){

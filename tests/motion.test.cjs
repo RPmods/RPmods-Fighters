@@ -152,3 +152,77 @@ test('la esquina permite bajar el pie sin soltar la dirección ni perder la guar
   near(p.x,82);near(p.motion.rl,0);near(p.motion.fl,0);assert.ok(p.block)
  }
 })
+
+for(const n of ['frames','cels'])vm.runInContext(fs.readFileSync('game/'+n+'.js','utf8'),env);
+const {frameBounds,combatCel,gesture,prepareCels,releaseCels,duelSheets}=vm.runInContext(
+ '({frameBounds,combatCel,gesture,prepareCels,releaseCels,duelSheets})',env);
+env.mode='fight';
+test('cada recorte de combate y presentación está dentro de su textura WebP',()=>{
+ assert.equal(Object.keys(frameBounds).length,30);
+ for(const [name,rows] of Object.entries(frameBounds)){
+  const intro=name[2]==='4';
+  const bytes=fs.readFileSync('game/'+(intro?'introPose'+name[1]:'cel'+name.slice(1))+'.webp');
+  assert.equal(bytes.toString('ascii',12,16),'VP8X');
+  const W=bytes.readUIntLE(24,3)+1,H=bytes.readUIntLE(27,3)+1;
+  assert.equal(rows.length,intro?9:16);
+  for(const [x,y,w,h,a] of rows){
+   assert.ok(x>=2&&y>=2&&w>80&&h>60&&x+w<=W-2&&y+h<=H-2&&a>0&&a<w,name)
+  }
+ }
+});
+test('los contactos se mantienen durante la pausa del impacto',()=>{
+ for(const [key,frame] of Object.entries({A:18,C:22,D:26,lowD:30,wR:54,gS:58,grab:61,airDive:47})){
+  const m=moves[key];
+  const p={id:0,key,attack:m,t:m.start};
+  assert.equal(combatCel(p,0),frame,key)
+ }
+ const f=new Fight(0,1);f.p[1].x=f.p[0].x+140;
+ for(let i=0;i<12;i++)f.step({C:true},{});
+ assert.ok(f.freeze);
+ while(f.freeze){
+  assert.equal(combatCel(f.p[0],0),22);
+  f.step({},{})
+ }
+});
+test('el paso utiliza los ocho cuadros de cada dirección, sin activar el esqueleto',()=>{
+ for(let id=0;id<5;id++)for(const side of [0,1])for(const dir of [-1,1]){
+  const f=new Fight(id,id),p=f.p[side],poses=new Set(),keys=[{},{}];
+  keys[side]={x:dir*p.facing};
+  for(let i=0;i<28;i++){
+   p.beforeX=p.x;f.step(...keys);recordMovement(p,false);
+   poses.add(combatCel(p,side))
+  }
+  assert.equal(p.motion,undefined);
+  assert.deepEqual([...poses].sort(),Array.from({length:8},(_,n)=>(dir<0?80:88)+n))
+ }
+});
+test('selección recorre las nueve poses y regresa al inicio sin saltarse cuadros',()=>{
+ for(let id=0;id<5;id++){
+  const seen=new Set();let prev=0;
+  for(let i=0;i<=258;i++){
+   const n=Math.round(gesture(i/60,id));
+   assert.ok(Math.abs(n-prev)<=1);prev=n;seen.add(n)
+  }
+  assert.equal(prev,0);assert.equal(seen.size,9)
+ }
+});
+test('carga acotada, reintento de texturas y descarte de una carga anterior',async()=>{
+ const status=()=>vm.runInContext('artState',env);
+ env.profile={worn:{}};env.img={};env.selection=[2,2];
+ let failed=true;
+ env.loadArt=async(key,keep)=>{
+  if(failed&&key==='cel22')throw Error('offline');
+  if(keep())env.img[key]=1
+ };
+ prepareCels();await new Promise(setImmediate);
+ assert.equal(status(),'error');failed=false;prepareCels();await new Promise(setImmediate);
+ assert.equal(status(),'ready');assert.equal(Object.keys(env.img).length,5);
+ env.selection=[1,4];env.profile.worn[1]=true;
+ let resolve;const gate=new Promise(r=>resolve=r);
+ env.loadArt=async(key,keep)=>{await gate;if(keep())env.img[key]=1};
+ prepareCels();assert.equal(status(),'loading');
+ releaseCels();resolve();await new Promise(setImmediate);
+ assert.equal(status(),'idle');assert.deepEqual(env.img,{});
+ prepareCels();await new Promise(setImmediate);
+ assert.deepEqual(Object.keys(env.img),Array.from(duelSheets(4)))
+});

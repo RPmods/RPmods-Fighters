@@ -5,7 +5,7 @@ const schema = {
  integers:'id facing hp power t stun guard fall roll run duck block max hop chill contacts chain downTime wakeup land recoil combo walk hit ghost jump inv recovery nextHit rollDir guardAt'.split(' '),
  fixed:'x y vx vy trail drift guardGauge targetX'.split(' '),
  actions:'none max roll'.split(' '),
- events:'swing jump roll escape max super cast land break guard strike perfect'.split(' ')
+ events:'swing jump roll escape max super cast land break guard strike perfect tech reversal'.split(' ')
 };
 if(typeof module!=='undefined')module.exports=schema;
 function connectSimulation(bridge,moves){
@@ -47,9 +47,9 @@ function connectSimulation(bridge,moves){
   const events=r[n++];
   for(let i=0;i<events;i++){
    const type=schema.events[r[n++]],p=f.p[r[n++]],m=moves[names[r[n++]]]||{};
-   const x=r[n++]/1000,y=r[n++]/1000,dir=r[n++],damage=r[n++],combo=r[n++],extra=!!r[n++];
+   const x=r[n++]/1000,y=r[n++]/1000,dir=r[n++],damage=r[n++],combo=r[n++],flag=r[n++],extra=flag===1;
    if(type==='swing'||type==='super'){if(m.level>=3)p.commands=[];if(m.hidden)p.sequence=[]}
-   f.emit(type,p,{x,y,dir,damage,combo,counter:extra,heavy:extra,lvl:m.level,level:m.level,hidden:m.hidden,alt:m.alt,boosted:m.boosted})
+   f.emit(type,p,{x,y,dir,damage,combo,counter:extra,punish:flag===2,heavy:extra,lvl:m.level,level:m.level,hidden:m.hidden,alt:m.alt,boosted:m.boosted})
   }
   if(n!==r.length)throw Error('Desfase de simulación')
  }

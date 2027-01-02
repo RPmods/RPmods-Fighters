@@ -31,19 +31,21 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web
 
 `tests/web.cjs` usa Playwright y Chrome, como la prueba táctil de Android. Sirve el paquete bajo `/RPmods-Fighters/` para comprobar las rutas del proyecto, el arranque, la persistencia y los controles.
 
-## Bloom 0.6.1
+## Bloom 0.7.0
 
 ![Vestíbulo de Gizz](docs/lobby.jpg)
 
 La simulación de Android funciona en C++17 y avanza en pasos de 1/60 s. El contador de práctica distingue los FPS de presentación y los milisegundos por paso, incluyendo la llamada a JNI. En Ajustes, Gráficos permite reducir partículas y la resolución interna sin cambiar los tiempos de los ataques. El navegador usa la simulación JavaScript de referencia.
 
-Cada luchadora tiene un ritmo propio de retirada y una reacción distinta al impacto. Las dos manos de Gizz comparten el eje del bastón hasta que lo suelta para girarlo. La silueta conserva la escala al confirmar. En la selección, espera unos segundos para ver la presentación de cada una. Al confirmar, ambas adoptan su pose de combate. En Práctica mantén atrás para ver el paso de retirada. El pie trasero inicia el movimiento y el delantero mantiene el apoyo hasta que cambia el peso. Los diálogos y los iconos conservan los retratos clásicos.
+Las cinco peleadoras usan sprites de cuerpo completo con sus diseños principales. Prueba en **Práctica** la retirada, un cambio de sentido y una patada. En selección cada una encadena nueve ilustraciones y termina el gesto al confirmar. Los retratos de carga, los diálogos, el marcador y los resultados siguen estos diseños. Las prendas alternativas mantienen la animación articulada. Para comparar, vuelve al traje principal en **Vestidor**.
+
+El juego carga los dibujos de combate al elegir el escenario y los libera al volver al menú. Si la descarga falla puedes reintentarla desde la pantalla de carga.
 
 Las instrucciones de continuidad y pruebas están en [CONTINUAR.md](docs/CONTINUAR.md).
 
 ![Conversación previa](docs/dialogo.jpg)
 
-La guardia precisa se activa al empezar a cubrirse en los cuatro pasos previos al impacto. Evita el daño residual y el desgaste de guardia, da 15 de energía y reduce el bloqueo en cuatro pasos. Mantener atrás sigue permitiendo la guardia normal. Los barridos requieren cubrirse abajo y los agarres ignoran la guardia.
+La guardia precisa se activa al empezar a cubrirse en los cuatro pasos previos al impacto. Evita el daño residual y el desgaste de guardia, da 15 de energía y reduce el bloqueo en cuatro pasos. Mantener atrás sigue permitiendo la guardia normal. Los barridos requieren cubrirse abajo y los agarres ignoran la guardia. Interrumpir la preparación de un golpe causa un 12 % de daño adicional. Alcanzar a la rival mientras se recupera de un ataque fallido causa un 8 % adicional y activa el aviso **Castigo**.
 
 ![Impacto de Wizz](docs/impacto.jpg)
 
@@ -61,7 +63,8 @@ Abre Controles desde el menú, la pausa o Ajustes. Arrastra cada elemento para m
 | C / D | Puño fuerte / patada fuerte |
 | → + C de cerca / ↓ + D | Agarre / barrido |
 | A+B | Esquiva. Durante la guardia gasta una barra. |
-| C+D | Derribo en tierra o aire |
+| C+D | Derribo en tierra o aire. Al bloquear, gasta una barra para contraatacar. |
+| C o D al inicio de un agarre rival | Rompe el agarre y separa a las dos peleadoras. |
 | B+C | Activa MAX con una barra. Dura 480 pasos y aumenta el daño de normales y especiales un 12 %. |
 | ↓ → ↓ → + A | Desesperación por una barra |
 | ↓ → ↓ → + A+C en MAX | Versión reforzada. Consume MAX y otra barra. |
@@ -108,7 +111,7 @@ CHROME_BIN="$(command -v google-chrome)" node tests/browser.cjs
 bash tools/android.sh
 ```
 
-Con PREVIEW=1 o al compilar un PR se usa games.rpmods.fighters.bloom.preview0_6_1. La publicación sin firma permanente usa games.rpmods.fighters.bloom.test0_6_1. Ambas pueden convivir con la instalación anterior y tienen partidas independientes.
+Con PREVIEW=1 o al compilar un PR se usa games.rpmods.fighters.bloom.preview0_7_0. La publicación sin firma permanente usa games.rpmods.fighters.bloom.test0_7_0. Ambas pueden convivir con la instalación anterior y tienen partidas independientes.
 
 El APK y SHA256SUMS se escriben en dist. GitHub Actions comprueba las propuestas y publica una versión preliminar cuando cambia VERSION en main. Al preparar otra entrega, incrementa también versionCode y versionName en el manifiesto y actualiza las notas y la versión visible.
 

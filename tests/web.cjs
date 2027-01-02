@@ -71,8 +71,11 @@ async function test(browser,url,mobile){
  await click(1063,511);await state('select');
  await click(108,644);await page.waitForFunction(()=>selection[0]===0);
  await click(916,646);await page.waitForFunction(()=>selection[1]===1);
+ assert.ok(await page.evaluate(()=>img.introPose0&&img.introPose1&&!img.cel00&&!img.rig0));
  await click(639,649);await state('stage');
  await click(997,589);await state('fight');
+ assert.ok(await page.evaluate(()=>artState==='ready'&&img.cel00&&img.cel15&&!img.cel20&&
+  Object.keys(img).filter(k=>k.startsWith('cel')).length===10));
  const x=await page.evaluate(()=>duel.p[0].x);
  if(mobile){
   await page.touchscreen.tap(1016,626);

@@ -39,6 +39,7 @@ const moves={
  wR:move(11,6,9,45,146,162,33,43,3,{lift:14,inv:7,rise:1,fall:1}),
  gS:move(15,13,1,37,104,0,24,40,3,{shot:1}),
  gR:move(13,11,8,35,106,191,26,38,3,{inv:10,blink:1,high:1}),
+ repel:move(10,6,5,37,65,216,29,115,2,{inv:8,fall:1,lift:7}),
  blow:move(13,15,6,40,132,215,38,103,2,{fall:1,lift:9,lunge:2}),
  airBlow:move(31,10,11,30,114,184,31,83,2,{fall:1,lift:7,high:1}),
  fS:move(41,12,1,38,98,0,21,29,3,{shot:1,fan:1}),
@@ -84,7 +85,8 @@ class Fight{
   // React to visible attacks and punish a missed heavy during its recovery.
   const windup=enemy.attack&&enemy.t>=9-l*3,miss=windup&&!enemy.hit&&enemy.t>=enemy.attack.start+enemy.attack.active;
   let z={}; const chance=a=>r()<a;
-  if(l&&hiddenReady(p)&&d<410&&chance(.5))z.H=true;
+  if(l&&p.guard&&p.power>=100&&d<170&&chance(.105*l))z.C=z.D=true;
+  else if(l&&hiddenReady(p)&&d<410&&chance(.5))z.H=true;
   else if(l&&p.hp<=250&&!p.max&&p.power>=200&&chance(.44)){z.B=z.C=true}
   else if(l&&p.attack&&p.hit&&p.attack.level<3){z[p.attack.level===1?'C':'S']=true}
   else if(l&&p.id===2&&p.y>68&&d<280&&chance(.62))z.S=true;
@@ -231,7 +233,19 @@ class Fight{
    }
    return s.y>0&&s.x>-100&&s.x<WORLD+100;
   });
-  for(let h of checks)this.impact(...h);
+  // Read both intentions before resolving contact. Simultaneous grabs
+  // separate the fighters only once, regardless of player order.
+  const grab=checks.find(([,q,m])=>m.grab&&q.attack&&q.t<=4&&
+   ['C','D','grab'].includes(q.key)&&!q.inv&&!q.fall);
+  if(grab){
+   for(const [i,fighter] of this.p.entries()){
+    fighter.attack=fighter.buffer=null;
+    fighter.recovery=11;fighter.vx=fighter.x<this.p[1-i].x?-12:12;
+    fighter.hit=false;fighter.chain=fighter.combo=fighter.jump=0
+   }
+   this.freeze=7;this.emit('tech',grab[1])
+  }
+  for(const h of checks)if(!grab||h[3])this.impact(...h);
  }
  update(p,q,z){
   if(p.max)p.max--;if(p.chill)p.chill--;
@@ -263,6 +277,9 @@ class Fight{
    p.x=clamp(p.x,82,WORLD-82);return;
   }
   if(p.wakeup>3)p.inv=true;
+  if(p.guard&&p.buffer?.key==='blow'&&p.power>=100&&!p.y&&!p.stun){
+   p.power-=100;p.guard=0;p.vx=0;p.buffer.key='repel';this.emit('reversal',p)
+  }
   if(p.guard&&p.buffer?.key==='roll'&&p.power>=100){
    p.guard=0;p.power-=100;p.vx=0;this.emit('escape',p)
   }
@@ -342,6 +359,7 @@ class Fight{
  impact(p,q,m,shot){
   if(q.inv||q.fall)return;
   const counter=!!(q.attack&&q.t<q.attack.start&&!m.grab);
+  const punish=!!(q.attack&&!q.hit&&q.t>=q.attack.start+q.attack.active&&!m.grab);
   if(m.hidden&&q.y)m={...m,damage:160,lift:8,push:136,stun:30};
   if(!shot||p.attack===m)p.hit=true;
   if(m.hits){
@@ -364,20 +382,20 @@ class Fight{
    if(q.guardGauge<=0){q.guardGauge=100;guard=false;this.emit('break',q)}
   }
   p.combo=guard?0:q.stun?p.combo+1:1;
-  let dmg=precise?0:guard?(m.level>2?Math.floor(m.damage*.1):0):Math.round(m.damage*(counter?1.12:1)*(p.max&&m.level<4?1.12:1)*Math.max(.47,1-.11*(p.combo-1)));
+  let dmg=precise?0:guard?(m.level>2?Math.floor(m.damage*.1):0):Math.round(m.damage*(counter?1.12:punish?1.08:1)*(p.max&&m.level<4?1.12:1)*Math.max(.47,1-.11*(p.combo-1)));
   q.hp=Math.max(guard?1:0,q.hp-dmg);
   q.attack=null;q.roll=q.hop=0;q.run=false;q.vx=dir*(guard?7:m.push*.27);
   if(guard)q.guard=(precise?4:8)+2*m.level;
   else {
    if(m.chill)q.chill=96;
-   q.guard=0;q.stun=m.stun+(counter?5:0);q.fall=!!m.fall;q.downTime=0;q.recoil=9;q.land=0;q.jump=0;
+   q.guard=0;q.stun=m.stun+(counter?5:0);q.fall=!!m.fall;q.downTime=0;q.recoil=9;q.land=0;q.jump=0;q.recovery=0;
    if(m.lift||q.y){q.vy=m.lift||5;q.drift=0}
    q.buffer=null;
   }
   this.freeze=Math.max(this.freeze,m.flurry?4:guard?6:5+m.level*2+(m.level===2?2:0));
-  if(m.level<4)p.power=Math.min(300,p.power+(guard?6:11+4*m.level));
+  if(m.level<4&&m!==moves.repel)p.power=Math.min(300,p.power+(guard?6:11+4*m.level));
   q.power=Math.min(300,q.power+Math.round(dmg*.18)+(precise?15:3));
-  this.emit(precise?'perfect':guard?'guard':'strike',p,{x:q.x-dir*32,y:q.y+(m.low?57:153),dir,damage:dmg,level:m.level,combo:p.combo,counter,hidden:m.hidden});
+  this.emit(precise?'perfect':guard?'guard':'strike',p,{x:q.x-dir*32,y:q.y+(m.low?57:153),dir,damage:dmg,level:m.level,combo:p.combo,counter,punish,hidden:m.hidden});
  }
  pose(p){
   if(p.fall)return p.y>0||p.vy?25:p.downTime<11?26:p.downTime<15?39:27;

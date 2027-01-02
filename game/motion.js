@@ -117,6 +117,7 @@ function introPose(id,t,lock=0){
  return s
 }
 function previewActor(id,alt,x,base,scale,dir,age,lock){
+ if(!alt)return showcase(id,x,base,scale,dir,age,lock);
  const enter=ease(age/.38),accent=lock?Math.sin(Math.PI*clamp(lock/.76,0,1)):0;
  const s=introPose(id,age,lock);
  // The upper body stays framed while the feet move in combat space.
@@ -325,7 +326,7 @@ function combatPose(p,clock,distance){
  }
  return s
 }
-function recordMovement(p){
+function recordMovement(p,articulated=true){
  const dx=p.x-p.beforeX,dir=Math.abs(dx)<.001?0:p.walk*p.facing;
  // A reversal retraces the unfinished step with the same foot in the air.
  // Convert the phase when the stride length changes (e.g. walk to run).
@@ -336,7 +337,13 @@ function recordMovement(p){
   distance=stride*(dir===p.stepDir?oldPhase:2-oldPhase)
  }
  p.stepDistance=dir?distance+Math.min(14,Math.abs(dx)):0;
+ if(!articulated){
+  if(dir){p.settleDir=dir;p.settleTicks=4}
+  else if(p.settleTicks)p.settleTicks--;
+  if(p.attack||p.y||p.stun||p.guard||p.duck||p.roll)p.settleTicks=0
+ }
  p.stepHalf=stride;p.stepDir=dir;p.animTime=(p.animTime||0)+1/60;
+ if(!articulated)return;
  const target=combatPose(!dir&&p.walk?{...p,walk:0}:p,p.animTime,p.stepDistance);
  let previous=p.motion||restPose(p.id,p.animTime);
  // Ease changes of state, never delay the active contact pose.

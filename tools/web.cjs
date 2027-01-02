@@ -16,7 +16,8 @@ const series=(name,n)=>Array.from({length:n},(_,i)=>name+i+'.webp');
 const assets=[
  ...scripts,'intro.mp4','dusk.ogg','label.ttf','title.ttf',
  'barlow-condensed-LICENSE.txt','dm-sans-LICENSE.txt',
- ...series('hero',5),...series('rig',10),
+ ...series('hero',5),...series('rig',10).slice(5),...series('introPose',5),
+ ...[0,1,2,3,5].flatMap(group=>Array.from({length:5},(_,id)=>'cel'+id+group+'.webp')),
  ...['gear','winter','frost','rift','nocturne','sol','atrium','relics','splash'].map(k=>k+'.webp'),
  ...fs.readdirSync(path.join(game,'voice')).filter(k=>/^[a-z0-9_-]+\.ogg$/.test(k)).map(k=>'voice/'+k)
 ];
