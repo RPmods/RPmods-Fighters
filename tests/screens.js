@@ -8,15 +8,15 @@ const media={play:async()=>{},pause(){},paused:true};
 let storage={},raf;
 const env=vm.createContext({console,document:{createElement:()=>createCanvas(1,1),querySelector:(s)=>s==='canvas'?canvas:media,getElementById:()=>({}),addEventListener:()=>{}},window:{},Audio:function(){return media},requestAnimationFrame:f=>raf=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v}});
 function run(js){return vm.runInContext(js,env)}
-for(const f of ['engine','atlas','app','art','actor','motion','controls','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
+for(const f of ['engine','atlas','app','art','actor','motion','controls','frames','cels','battle'])run(fs.readFileSync('game/'+f+'.js','utf8').replace(/boot\(\);\s*$/,''));
 fs.mkdirSync('build/screens',{recursive:true});
 async function main(){
- for(const k of ['atrium',...run('portraits'),...run('actorSheets'),'gear','winter','frost','rift','relics','sol','nocturne'])run('img')[k]=await loadImage('game/'+k+'.webp');
- run(`function animateStep(a={},b={}){
+ for(const k of ['atrium',...run('portraits'),...run('actorSheets'),'gear','winter','frost','rift','relics','sol','nocturne',...run('showcaseSheets'),...run('roster.flatMap((_,id)=>duelSheets(id))')])run('img')[k]=await loadImage('game/'+k+'.webp');
+ run(`const preloaded={...img};function animateStep(a={},b={}){
   const advance=!duel.freeze;
   for(const p of duel.p){p.beforeX=p.x;p.beforeY=p.y}
   duel.step(a,b);
-  if(advance)duel.p.forEach(recordMovement);
+  if(advance)for(const p of duel.p)recordMovement(p,p===duel.p[0]&&!!profile.worn[p.id]);
   else for(const p of duel.p)p.prevMotion=p.motion
  }`);
  const snap=(name,js='')=>{
@@ -42,13 +42,13 @@ async function main(){
  snap('vestidor','go("closet");model=0');snap('misiones','go("quests")');
  run('openEditor()');snap('editor');
  snap('settings','go("settings")');snap('gizz','go("lobby");profile.hero=1;heroAge=1');
- snap('team','go("select");selection=[3,4];elapsed=1;selectedAt=[now-1,now-1]');
+ snap('team','Object.assign(img,preloaded);go("select");selection=[3,4];elapsed=1;selectedAt=[now-1,now-1]');
  snap('bloom','go("lobby");profile.hero=2;heroAge=1.3');
  snap('rivals','go("select");selection=[2,0];elapsed=1;selectedAt=[now-1,now-1]');
  snap('duel','practice=true;selection=[2,0];opponent="Práctica";stage=2;go("fight");resetTraining();duel.p[1].x+=128;duel.tick=33');
  run('animateStep({up:true},{});for(let k=0;k<12;k++)animateStep({},{});animateStep({path:[2,1,4],x:-1,C:true},{});for(let k=0;k<6;k++)animateStep({},{})');
  snap('dive');
- assert.ok(run("duel.p[0].motionState==='airDive'&&duel.p[0].motion.lean>40"));
+ assert.ok(run("duel.p[0].key==='airDive'&&combatCel(duel.p[0],0)===47"));
  snap('festival','profile.worn[2]=true;stage=1;resetTraining();animateStep({path:[2,6,2,6],A:true},{});for(let k=0;k<31;k++){animateStep({},{});duel.events.forEach(burst)}');
  snap('fuyuguide','profile.hero=2;go("guide");guideId=2');
  snap('frost','practice=true;selection=[4,3];stage=0;go("fight");resetTraining();duel.p[1].x+=136');

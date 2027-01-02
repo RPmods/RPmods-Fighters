@@ -245,3 +245,38 @@ test('la plancha distingue altura, rival detrás y distancia horizontal',()=>{
   assert.equal(q.hp,touch?868:1000)
  }
 });
+test('escape al recibir un agarre por ambos lados y agarre simultáneo',()=>{
+ for(const i of [0,1]){
+  const f=close(0,100),keys=[{},{}];
+  keys[i]={x:i?-1:1,C:true};f.step(...keys);advance(f,2);
+  keys[i]={};keys[1-i]={D:true};f.step(...keys);
+  assert.equal(f.events.filter(e=>e.type==='tech').length,1);
+  assert.equal(f.freeze,7);assert.ok(f.p[0].vx<0&&f.p[1].vx>0);
+  assert.ok(f.p.every(p=>p.hp===1000&&!p.attack&&p.recovery===11))
+ }
+ const f=close(0,100);f.step({x:1,C:true},{x:-1,C:true});advance(f,3);
+ assert.equal(f.events.filter(e=>e.type==='tech').length,1);
+ assert.ok(f.p.every(p=>p.hp===1000&&!p.attack))
+});
+test('C+D durante la guardia gasta una barra y derriba sin reembolsar energía',()=>{
+ for(const i of [0,1]){
+  const f=close(0,155),p=f.p[i],keys=[{},{}];
+  p.guard=10;p.power=100;keys[i]={C:true,D:true};
+  f.step(...keys);
+  assert.equal(p.key,'repel');assert.equal(p.power,0);
+  assert.ok(f.events.some(e=>e.type==='reversal'));
+  advance(f,5);assert.equal(f.p[1-i].hp,935);
+  assert.ok(f.p[1-i].fall);assert.equal(p.power,0)
+ }
+ const f=close();f.p[0].guard=10;f.p[0].power=99;f.step({C:true,D:true},{});
+ assert.ok(!f.p[0].attack&&f.p[0].guard>0);assert.equal(f.p[0].power,99)
+});
+test('solo se castiga la recuperación de un ataque que falló',()=>{
+ for(const hit of [false,true]){
+  const f=close(),q=f.p[1];
+  Object.assign(q,{attack:moves.D,key:'D',t:21,hit});
+  f.step({A:true},{});advance(f,5);
+  assert.equal(q.hp,hit?957:954);
+  assert.equal(!!f.events.find(e=>e.type==='strike')?.punish,!hit)
+ }
+});

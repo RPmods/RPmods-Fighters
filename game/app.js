@@ -56,7 +56,7 @@ function go(scene){
   if(reducedDensity)renderDensity(false)
  }
  if(scene==='guide')guideId=returnMode==='pause'?selection[0]:profile.hero;
- if(scene==='lobby'){practice=false;clearPieces();panel=null}
+ if(scene==='lobby'){practice=false;if(artState!=='idle')releaseCels();clearPieces();panel=null}
  if(scene==='match')opponent=names[Math.floor(Math.random()*names.length)];
  called=false;
  if(scene==='select'){confirmedAt=null;selectedAt=[now,now];selection=[profile.hero,(profile.hero+1)%roster.length];announce('select')}
@@ -65,7 +65,7 @@ function go(scene){
  if(scene==='ko')announce(duel.winner===2?'draw':duel.clock<=0?'time':'ko');
  if(scene==='result')announce(duel.winner?'lose':'win');
  if(['lobby','load','pause','editor'].includes(scene))stopVoice();
- if(scene==='load'){panel=null;for(const f of fitted){delete f.layer;delete f.key}warmDuel();duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
+ if(scene==='load'){panel=null;prepareCels();warmDuel();duel=new Fight(...selection,profile.difficulty);resetFx();if(practice)resetTraining();cue()}
  if(scene==='ready'||scene==='fight'||scene==='result')cue()
 }
 function done(){if(mode!=='intro')return;video.pause();video.hidden=skip.hidden=true;go('lobby')}
@@ -201,7 +201,7 @@ function lobby(){
    menuIcon(i,x+33,yy+35);title(name,x+73,yy+21,31);label(note,x+73,yy+52,16,pale);
    area(x-8,yy,319,75,()=>{returnMode='lobby';i===3?openEditor():go(['gacha','guide','settings'][i])})
   });
-  label('RPmods Games     /     v0.6.1',l,674+bottom,16,pale);
+  label('RPmods Games     /     v0.7.0',l,674+bottom,16,pale);
   const taskList=tasks(),n=taskList.filter(([k])=>profile.claimed.includes(k)).length;
   const width=291+extra*.41,x=right-width;
   slash(x,177,width,77,'#11122bcf','#fae1aa85');
@@ -311,7 +311,7 @@ const tips=[
  'Akira   /   Las agujas de hielo ralentizan a tu rival durante 1,6 segundos.'
 ];
 function loadingScene(){
- const t=clamp(elapsed/(practice?1.4:2.45),0,1);
+ const t=clamp(elapsed/(practice?1.4:2.45),0,artState==='ready'?1:.92);
  bg(stage,.68);
  selection.forEach((id,i)=>{
   ctx.save();ctx.beginPath();ctx.rect(i?640:-bleedX,-bleedY,640+bleedX,H+2*bleedY);ctx.clip();
@@ -327,7 +327,11 @@ function loadingScene(){
  });
  title(practice?'PRÁCTICA':'VS',640,506,practice?49:72,gold,'center');label(arenas[stage],640,562,23,white,'center');
  box(61,609,1158,4,soft);box(61,609,1158*t,4,gold);diamond(61+1158*t,611,7,gold);
- label(tips[selection[0]],640,660,22,white,'center');
+ if(artState==='error'){
+  label('Falló la carga de personajes',284,660,22,white,'center');
+  button(502,629,259,60,'REINTENTAR',prepareCels,true);
+  button(783,629,259,60,'VOLVER',()=>go('stage'))
+ }else label(artState==='ready'?tips[selection[0]]:'Cargando personajes…',640,660,22,white,'center');
  if(t>=1)go(practice?'fight':'dialog')
 }
 let guideId=0;
@@ -339,8 +343,8 @@ function guide(){
  ['Precisa','Atrás justo al impacto. Ganas energía y te recuperas antes.'],
  ['Movilidad','Arriba para saltar. → → corre. ← ← salta atrás.'],
  ['A+B','Esquiva. Desde guardia consume una barra.'],
- ['C+D','Golpe de derribo en el suelo o en el aire.'],
- ['Agarre','Adelante + C a corta distancia. Abajo + D barre.'],
+ ['C+D','Derribo. En guardia, contraataca por una barra.'],
+ ['Agarre','→ + C de cerca. Pulsa C o D al inicio para escapar.'],
  ['Combo','A, B, C y ↓ → + A. Enlaza al acertar.'],
  ['B+C','MAX durante 8 segundos. Cuesta una barra.'],
  ['DM','Desesperación. Cuesta una barra de energía.'],
@@ -532,17 +536,17 @@ function frame(ts){
  }
  requestAnimationFrame(frame)
 }
-function loadArt(k){
+function loadArt(k,keep=()=>true){
  if(img[k])return Promise.resolve();
  return new Promise((res,rej)=>{
   const im=new Image();
-  im.onload=()=>{img[k]=im;res()};im.onerror=()=>rej(Error(k));im.src=k+'.webp'
+  im.onload=()=>{if(keep())img[k]=im;res()};im.onerror=()=>rej(Error(k));im.src=k+'.webp'
  })
 }
 async function boot(){
  const web=window.webLauncher;
  if(!web)requestAnimationFrame(frame);
- const images=[...portraits,...actorSheets,'gear','winter','atrium','frost','rift','relics','nocturne','sol'];
+ const images=[...portraits,...showcaseSheets,...actorSheets.slice(5),'gear','winter','atrium','frost','rift','relics','nocturne','sol'];
  try{
   let loaded=0;
   await Promise.all([...images.map(async name=>{

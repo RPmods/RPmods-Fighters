@@ -1,10 +1,11 @@
-# RPmods Fighters · Bloom 0.6.1
+# RPmods Fighters · Bloom 0.7.0
 
-Entra en **Práctica**, elige a Gizz y mantén atrás para ver cómo recoge el pie y cambia el peso con el bastón entre las manos. Pulsa atrás dos veces para saltar. Prueba también a invertir la dirección y a retroceder hasta la esquina.
+Los cinco diseños principales estrenan sprites de cuerpo completo. Wizz recupera el cabello corto negro y rojo y el hongo con ojo. Gizz lleva el corte violeta a la altura de la nuca. En el vestíbulo y la selección, cada luchadora tiene una secuencia de nueve dibujos. Los trajes alternativos conservan el sistema anterior.
 
-- Las cinco peleadoras tienen guardias, pasos de retirada, saltos hacia atrás y reacciones al golpe diferentes. Los dos trajes de cada una usan las mismas longitudes de brazos y piernas.
-- Las presentaciones interpolan los gestos de manera continua y mantienen la escala al confirmar. Los destellos siguen la joya del bastón, las manos o los abanicos. Si cae el ritmo de dibujo, se reducen los efectos secundarios. En combate, si el ritmo permanece por debajo de 34 FPS durante dos muestras de un segundo, se reduce temporalmente la resolución interna sin soltar los controles.
-- En el aire, mirando a la derecha, Ladyfuyu ejecuta la plancha con **↙ + C** o **↓ ← + C**. Mirando a la izquierda invierte la dirección. También puedes pulsar C al iniciar el giro desde abajo, hasta tres pasos antes de completarlo.
-- La palanca distingue dos toques separados dentro de un mismo cuadro. La simulación de Android continúa en C++ a 60 pasos por segundo.
+En **Práctica**, mantén atrás, cambia de dirección y prueba A, B, C y ↓ → + A mirando a la derecha. Los pasos de avance y retirada tienen ocho cuadros cada uno. Los impactos mantienen la pose de contacto durante la pausa del golpe.
 
-Con la firma temporal, la APK lleva su propia partida y se instala junto a las anteriores. Conserva la instalación previa si quieres mantener sus datos.
+- Pulsa **C o D** al comienzo de un agarre para escapar.
+- Pulsa **C+D** mientras bloqueas para gastar una barra y contraatacar.
+- Golpea durante la recuperación de un ataque fallido para conseguir un **castigo** con un 8 % de daño adicional.
+
+La versión de prueba con firma temporal tiene su propia partida. Conserva la aplicación anterior para mantener sus datos.

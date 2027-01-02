@@ -152,6 +152,9 @@ struct Battle {
    return;
   }
   a.inv=a.wakeup>3;
+  if(a.guard&&a.queued==M_blow&&a.power>=100&&!a.y&&!a.stun){
+   a.power-=100;a.guard=0;a.vx=0;a.queued=M_repel;emit(E_reversal,i);
+  }
   if(a.guard&&a.queued==M_roll&&a.power>=100){
    a.guard=0;a.power-=100;a.vx=0;emit(E_escape,i);
   }
@@ -187,6 +190,7 @@ struct Battle {
   if(b.inv||b.fall)return;
   Stats m=skills[k];
   const bool counter=b.active&&b.t<b.skill().start&&!m.grab;
+  const bool punish=b.active&&!b.hit&&b.t>=b.skill().start+b.skill().active&&!m.grab;
   if(m.hidden&&b.y){m.damage=160;m.lift=8;m.push=136;m.stun=30;}
   if(!shot||(a.active&&a.key==k))a.hit=1;
   bool flurry=false;
@@ -206,7 +210,7 @@ struct Battle {
   }
   a.combo=guard?0:b.stun?a.combo+1:1;
   const int damage=precise?0:guard?(m.level>2?m.damage/10:0):
-   int(std::round(m.damage*(counter?1.12:1)*(a.max&&m.level<4?1.12:1)*max(.47,1.-.11*(a.combo-1))));
+   int(std::round(m.damage*(counter?1.12:punish?1.08:1)*(a.max&&m.level<4?1.12:1)*max(.47,1.-.11*(a.combo-1))));
   b.hp=max(guard?1:0,b.hp-damage);
   b.active=b.extra=b.roll=b.hop=b.run=0;b.vx=dir*(guard?7:m.push*.27);
   if(guard)b.guard=(precise?4:8)+2*m.level;
@@ -216,9 +220,9 @@ struct Battle {
    if(m.lift||b.y){b.vy=m.lift?m.lift:5;b.drift=0;}
   }
   freeze=max(freeze,flurry?4:guard?6:5+m.level*2+(m.level==2?2:0));
-  if(m.level<4)a.power=min(300,a.power+(guard?6:11+4*m.level));
+  if(m.level<4&&k!=M_repel)a.power=min(300,a.power+(guard?6:11+4*m.level));
   b.power=min(300,b.power+int(std::round(damage*.18))+(precise?15:3));
-  if(size<maxEvents)events[size++]={precise?E_perfect:guard?E_guard:E_strike,i,k,b.x-dir*32,b.y+(m.low?57:153),dir,damage,a.combo,counter};
+  if(size<maxEvents)events[size++]={precise?E_perfect:guard?E_guard:E_strike,i,k,b.x-dir*32,b.y+(m.low?57:153),dir,damage,a.combo,punish?2:int(counter)};
  }
  void step(){
   for(int i=0;i<2;i++){update(i);p[i].x=clamp(p[i].x,82.,width-82);}
@@ -241,6 +245,17 @@ struct Battle {
       std::abs(v.y-u.y)>height||
       (m.grab&&(v.y||v.stun||v.guard))||(v.duck&&u.key==M_A))continue;
    hits[i]=u.key;
+  }
+  for(int i=0;i<2;i++){
+   const Body &v=p[1-i];
+   if(hits[i]!=M_grab||!v.active||v.t>4||v.inv||v.fall||
+      (v.key!=M_C&&v.key!=M_D&&v.key!=M_grab))continue;
+   for(int n=0;n<2;n++){
+    Body &u=p[n];
+    u.active=u.queued=u.hit=u.extra=u.chain=u.combo=u.jump=0;
+    u.recovery=11;u.vx=u.x<p[1-n].x?-12:12;
+   }
+   freeze=7;emit(E_tech,1-i);hits[0]=hits[1]=0;break;
   }
   for(int i=0;i<2;i++)if(hits[i])impact(i,hits[i],false);
   int live=0;

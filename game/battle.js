@@ -43,7 +43,7 @@ function burst(e){
    }
   }
   sound(guard?1770:190,guard?700:40,.23,guard?.22:.48);sound(guard?6400:3250,230,.17,.52,0,true);
-  if(e.combo>1||e.counter)hits[e.side]=[e.counter?'CONTRA':e.combo+' HITS',now+.76];
+  if(e.combo>1||e.counter||e.punish)hits[e.side]=[e.punish?'CASTIGO':e.counter?'CONTRA':e.combo+' HITS',now+.76];
   particles.push({x,y,life:.21,total:.21,c:e.type==='perfect'?gold:guard?'#8bd6ff':c,ring:1,dir:e.dir,guard,level:e.level});
   for(let i=0;i<(fullFx()?9+e.level*4:5+e.level);i++){
    let a=Math.random()*TAU,s=120+Math.random()*670;
@@ -57,6 +57,11 @@ function burst(e){
  else if(e.type==='cast')sound(1370,137,.37,.16);
  else if(e.type==='break')toast('¡Guardia rota!');
  else if(e.type==='max'){announce('max');cue();toast('¡Modo MAX!')}
+ else if(e.type==='tech'||e.type==='reversal'){
+  hits[e.side]=[e.type==='tech'?'¡ESCAPE!':'¡REVERSAL!',now+.86];
+  sound(280,1320,.19,.21);shake=3;
+  particles.push({x:e.x,y:414,c:'#fff5a4',life:.25,total:.25,ring:1,level:2,guard:true,dir:1})
+ }
  else if(e.type==='escape')toast('Escape de guardia');
  else if(e.type==='land'){
   sound(166,72,.19,e.heavy?.4:.13);
@@ -143,7 +148,7 @@ function fighter(p,i){
  const id=p.id,dress=i===0&&profile.worn[id];
  const hue=roster[id].color,fx=i===0&&profile.equipped>=0?auras[profile.equipped][1]:hue;
  const out=mode==='ko',m=out?null:p.attack;
- const rig=livePose(p,i);
+ const rig=dress?livePose(p,i):null,cel=dress?null:combatCel(p,i);
  let y=585-displayPosition(p,'y','beforeY'),xx=displayPosition(p,'x','beforeX');
  if(out){
   const t=clamp((elapsed-.08)/.46,0,1);
@@ -167,7 +172,7 @@ function fighter(p,i){
  mirrorTint=id===selection[1-i]&&i===1&&!profile.worn[id];
  function draw(off){
   ctx.save();ctx.translate(off,0);
-  paintActor(id,dress,rig);
+  if(dress)paintActor(id,true,rig);else drawCel(p,cel);
   ctx.restore()
  }
  if(fullFx()&&!out&&(p.ghost||p.roll||p.run&&p.walk||m&&m.level>2&&p.t<m.start+5)){
@@ -457,7 +462,7 @@ function battle(dt){
    const advancing=duel.freeze===0;
    for(const p of duel.p){p.beforeX=p.x;p.beforeY=p.y}
    duel.step(input(true),practice?{}:null);
-   if(advancing)for(const p of duel.p)recordMovement(p);
+   if(advancing)for(const p of duel.p)recordMovement(p,p===duel.p[0]&&!!profile.worn[p.id]);
    else for(const p of duel.p)p.prevMotion=p.motion;
    if(stamp){perf.ticks++;perf.cost+=performance.now()-stamp}
    duel.events.forEach(burst)
