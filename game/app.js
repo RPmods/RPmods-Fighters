@@ -540,11 +540,23 @@ function loadArt(k){
  })
 }
 async function boot(){
- requestAnimationFrame(frame);
+ const web=window.webLauncher;
+ if(!web)requestAnimationFrame(frame);
  const images=[...portraits,...actorSheets,'gear','winter','atrium','frost','rift','relics','nocturne','sol'];
  try{
-  await Promise.all([...images.map(loadArt),
+  let loaded=0;
+  await Promise.all([...images.map(async name=>{
+   await loadArt(name);
+   web?.progress(++loaded,images.length)
+  }),
    document.fonts.load('32px display').catch(()=>{}),document.fonts.load('32px label').catch(()=>{})]);
+  if(web){
+   await web.start();
+   unlock();
+   requestAnimationFrame(frame)
+  }
   loading=false;if(mode==='intro')opening()
- }catch(e){done();document.querySelector('main').textContent='No se pudo abrir el recurso '+e.message}
+ }catch(e){
+  if(web){web.failed(e);return}
+  done();document.querySelector('main').textContent='No se pudo abrir el recurso '+e.message}
 }

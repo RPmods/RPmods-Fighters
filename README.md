@@ -1,14 +1,35 @@
 # RPmods Fighters · Bloom
 
-[Descargas de Android](https://github.com/RPmods/RPmods-Fighters/releases) · [Pruebas de compilación](https://github.com/RPmods/RPmods-Fighters/actions/workflows/android.yml)
+[Jugar en el navegador](https://rpmods.github.io/RPmods-Fighters/) · [Descargas de Android](https://github.com/RPmods/RPmods-Fighters/releases) · [Pruebas de compilación](https://github.com/RPmods/RPmods-Fighters/actions/workflows/android.yml)
 
-Juego de peleas 2D para Android 8 o posterior, en horizontal y sin conexión. Requiere Android System WebView actualizado. La edición con firma temporal se instala por separado, sin cambiar los datos de otras versiones. Cada aplicación conserva datos independientes.
+Juego de peleas 2D para navegador y Android 8 o posterior. La APK funciona en horizontal y sin conexión. Requiere Android System WebView actualizado. La edición con firma temporal se instala por separado, sin cambiar los datos de otras versiones. Cada aplicación conserva datos independientes.
 
 ![Gizz frente a Wizz](docs/seleccion.jpg)
 
 **Jugar** simula una búsqueda y enfrenta al jugador con la CPU. Elige a ambas peleadoras y uno de los cuatro escenarios. Gana quien se lleve dos rondas de 60 segundos. Ajustes permite cambiar la dificultad o silenciar la narradora japonesa por separado.
 
 **Práctica** muestra tus últimos comandos, recupera energía y restaura la vida de la rival al terminar el combo. Ladyfuyu empieza en vida crítica para probar su técnica oculta. No se entregan monedas ni victorias.
+
+## Edición web
+
+Pulsa **Iniciar** para activar el sonido. Usa el mouse en los menús. En combate, usa las flechas o WASD y las teclas J, K, U e I. Pulsa P para pausar, H para alternar los botones táctiles y F para cambiar a pantalla completa en navegadores compatibles. En el teléfono gira la pantalla en horizontal. Los controles táctiles se muestran automáticamente al tocar la pantalla.
+
+La partida se guarda en el almacenamiento local del navegador y es independiente de la APK. Si borras los datos del sitio, también se borra el progreso web.
+
+### Publicar en GitHub Pages
+
+1. En [Settings → Pages](https://github.com/RPmods/RPmods-Fighters/settings/pages), ve a **Build and deployment → Source** y elige **GitHub Actions**. El flujo ya está incluido en `.github/workflows/pages.yml`.
+2. Integra los cambios en `main`. [Web · GitHub Pages](https://github.com/RPmods/RPmods-Fighters/actions/workflows/pages.yml) genera el sitio, lo prueba en Chrome y publica únicamente `dist/web`. Las propuestas generan un paquete de prueba y omiten la publicación.
+3. Si activas Pages después de integrar los cambios, abre ese flujo y pulsa **Run workflow** en `main`. El paso **deploy** muestra la dirección publicada.
+
+Para probar el paquete en tu equipo, desde la raíz del repositorio ejecuta lo siguiente y abre [localhost:8000](http://localhost:8000/).
+
+```sh
+node tools/web.cjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web
+```
+
+`tests/web.cjs` usa Playwright y Chrome, como la prueba táctil de Android. Sirve el paquete bajo `/RPmods-Fighters/` para comprobar las rutas del proyecto, el arranque, la persistencia y los controles.
 
 ## Bloom 0.6.1
 

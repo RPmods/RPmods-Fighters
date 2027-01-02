@@ -120,6 +120,7 @@ canvas.onpointerdown=e=>{
  for(let i=zones.length-1;i>=0;i--){const z=zones[i];if(x>=z.x&&y>=z.y&&x<=z.x+z.w&&y<=z.y+z.h){sound();z.fn();return}}
  const edit=mode==='editor';
  if(mode!=='fight'&&(!edit||picker||drag))return;
+ if(!edit&&window.webLauncher?.hidePad)return;
  const b=closestButton(x,y,edit);if(!b)return;
  canvas.setPointerCapture(e.pointerId);
  if(edit){
@@ -169,15 +170,15 @@ function finishPointer(e,cancel){
 canvas.onlostpointercapture=canvas.onpointercancel=e=>finishPointer(e,true);
 canvas.onpointerup=e=>finishPointer(e,false);
 window.onkeydown=e=>{
- if(e.repeat)return;unlock();if(mode==='intro'){done();return}
+ if(loading||e.repeat)return;unlock();if(mode==='intro'){done();return}
  if(e.code==='Escape'){if(mode==='editor'){if(picker)picker=false;else go(editFrom)}else pause();return}
  if(mode==='dialog'&&e.code==='Enter'){go('ready');return}
  const k=keyMap[e.code];if(k&&mode==='fight'){e.preventDefault();keys[e.code]=k;put(taps,k)}
 };
 window.onkeyup=e=>delete keys[e.code];
 function suspend(){if(mode==='fight')go('pause');resetKeys();music.pause();stopVoice();if(mode==='intro')video.pause()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else{syncAudio();if(mode==='intro')video.play().catch(done)}});
-window.onblur=suspend;window.onfocus=()=>{syncAudio();if(mode==='intro')video.play().catch(done)};
+document.addEventListener('visibilitychange',()=>{if(loading)return;if(document.hidden)suspend();else{syncAudio();if(mode==='intro')video.play().catch(done)}});
+window.onblur=suspend;window.onfocus=()=>{if(loading)return;syncAudio();if(mode==='intro')video.play().catch(done)};
 window.addEventListener?.('resize',resizeGame);resizeGame();
 function drawPad(edit=false){
  const z=input(),joy=[...touches.values()].find(t=>t.k==='joy');
@@ -207,7 +208,7 @@ function drawPad(edit=false){
  })
 }
 function controls(){
- drawPad();
+ if(!window.webLauncher?.hidePad)drawPad();
  button(592,106,96,53,'',pause);box(629,120,7,24,white);box(644,120,7,24,white);
  if(hiddenReady(duel.p[0]))label('MAX 2   D  B  C  C  ↑',394,157,20,gold,'center')
 }

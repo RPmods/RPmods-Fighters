@@ -1,0 +1,50 @@
+/* The Android build keeps its own chrome. Only the web edition uses this cover. */
+#cover,#rotate{position:fixed;inset:0;z-index:2;background:#070915;color:#fff9ef;font:16px label,sans-serif}
+#cover{isolation:isolate;overflow:hidden;background:linear-gradient(#0803159e,transparent 20%,transparent 44%,#09062394 74%,#060616 100%),url(splash.webp) center 33%/cover no-repeat}
+#cover button{font:inherit;color:inherit;cursor:pointer;border:0}
+#cover button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#cover .topline,#cover nav,#cover nav button,#rotate{display:flex;align-items:center}
+#cover .topline{justify-content:space-between;padding:max(2.8vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) 0 max(3vw,env(safe-area-inset-left))}
+#cover .edition{font-size:clamp(10px,1.6vh,15px);letter-spacing:.11em;text-shadow:0 1px 5px #000}
+#cover nav{gap:10px}
+#cover nav button{justify-content:center;gap:8px;border:1px solid #f0eaff66;background:#0b0b26da;height:clamp(36px,5.6vh,50px);padding:0 14px;font-size:clamp(13px,1.9vh,18px)}
+#cover nav button:hover{background:#362959}
+#cover nav #expand{padding:0 10px}
+#cover svg,#rotate svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+#cover .launch{position:absolute;bottom:max(3.2vh,env(safe-area-inset-bottom));width:100%;text-align:center}
+#cover h1{font:normal min(17vh,23vw)/.9 display,sans-serif;display:inline-block;position:relative;margin:0;transform:skew(-9deg);letter-spacing:-.025em;color:#fff7e9;text-shadow:0 .035em #8a457e,0 .07em #281838,0 0 .28em #100622}
+#cover h1 span{display:block;position:absolute;top:-.92em;left:.14em;padding:.09em .32em;background:linear-gradient(100deg,#d00939,#ff3944);font-size:.28em;color:#fff;text-shadow:none;letter-spacing:0;box-shadow:0 .09em .4em #21062377}
+#cover .bloom{margin:1.1vh 0 2.8vh;display:flex;gap:.64em;align-items:center;justify-content:center;letter-spacing:.44em;font:normal clamp(16px,3.6vh,42px)/1.1 display,sans-serif;color:#ffdc92;text-shadow:0 2px 6px #190729}
+#cover .bloom::before,#cover .bloom::after{content:'';width:min(12vw,18vh);height:2px;background:linear-gradient(90deg,transparent,#ffc268)}
+#cover .bloom::after{transform:rotate(180deg);margin-left:-.44em}
+#cover #begin,#cover form button{background:linear-gradient(170deg,#fff1bd,#f4b259);color:#291526;box-shadow:inset 0 0 0 2px #ffe0a3,0 4px #8b4933;transform:skew(-10deg);width:clamp(195px,40vh,370px);height:clamp(41px,7.7vh,72px);font:normal clamp(22px,4vh,42px) display,sans-serif;letter-spacing:.035em}
+#cover #begin:enabled:hover,#cover form button:hover{filter:brightness(1.12)}
+#cover #begin:disabled{background:linear-gradient(100deg,#ffe6ac var(--loaded,0%),#211a3b var(--loaded,0%));cursor:wait;color:white;text-shadow:0 1px 5px #261428}
+#cover #begin:enabled span::before{content:'';display:inline-block;border-top:.27em solid transparent;border-bottom:.27em solid transparent;border-left:.46em solid;margin-right:.45em;transform:skew(10deg)}
+#launchStatus{margin:2vh 8px 0;color:#e2ddfa;font-size:clamp(11px,1.85vh,18px);min-height:1.4em}
+#help{background:#10132bf7;color:#fff8ed;border:1px solid #e0bb82;max-width:min(92vw,560px);padding:clamp(15px,4vh,34px);max-height:92dvh;overflow:auto;touch-action:pan-y}
+#help *,#help::backdrop{touch-action:pan-y}
+#help::backdrop{background:#040518bd}
+#help h2{font:clamp(26px,5vh,42px) display,sans-serif;margin:0}
+#help p{color:#ddd9fb;font-size:14px}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:.56em 1.25em;font-size:clamp(13px,2.1vh,17px)}
+#help dt{color:#ffda8b}
+#help dd{margin:0}
+#help form{text-align:center}
+#cover form button{margin:6px;width:155px;height:40px;font-size:21px}
+#rotate{justify-content:center;flex-direction:column;text-align:center;padding:8vw;gap:25px}
+#rotate svg{width:70px;color:#ffdc92}
+@media (max-aspect-ratio:1/1){
+ #cover{background-size:100% 100%,auto 75%;background-position:center,50% 0;background-color:#060616}
+ #cover .launch{bottom:10vh}
+ #cover .topline{padding-top:max(18px,env(safe-area-inset-top))}
+ #cover .edition{letter-spacing:0}
+ #cover nav{gap:5px}
+ #cover nav button{padding:0 9px}
+ #cover h1{font-size:21vw}
+ #cover #begin{max-width:80vw}
+}
+@media (prefers-reduced-motion:no-preference){
+ #cover .launch{animation:rise .44s ease-out}
+ @keyframes rise{from{transform:translateY(2vh);opacity:0}to{transform:none;opacity:1}}
+}
